@@ -2,21 +2,21 @@
 
 ## Existing system at `ccc39ae`
 
-The `genre-changer-v1` baseline contains one application, [MIDI Shift](../frontend/). It runs in the browser. The repository contains no backend, research environment, INTENT application or npm workspace configuration.
+At the original `genre-changer-v1` baseline, MIDI Shift lived in `frontend/`. It now lives at [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It runs in the browser. The repository still contains no backend, research environment or INTENT application. npm workspaces are configured at the repository root.
 
 | Responsibility | Current implementation |
 | --- | --- |
-| Build | [frontend/package.json](../frontend/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `frontend/`. The build runs `tsc -b && vite build` and targets `frontend/dist/`. |
-| Navigation | [App.tsx](../frontend/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders. |
-| Application coordination | [DrillPage.tsx](../frontend/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads. |
-| Musical domain | [music/](../frontend/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React. |
-| Playback | [PlaybackPanel.tsx](../frontend/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends. |
-| Persistence | [midiStorage.ts](../frontend/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1. |
+| Build | [frontend/package.json](../apps/midi-shift/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `apps/midi-shift/`. The build runs `tsc -b && vite build` and targets `apps/midi-shift/dist/`. |
+| Navigation | [App.tsx](../apps/midi-shift/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders. |
+| Application coordination | [DrillPage.tsx](../apps/midi-shift/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads. |
+| Musical domain | [music/](../apps/midi-shift/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React. |
+| Playback | [PlaybackPanel.tsx](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends. |
+| Persistence | [midiStorage.ts](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1. |
 
 ### Data flow and fidelity
 
 1. A bundled sample or user file enters through `@tonejs/midi`. The page maps nonempty tracks into notes timed in seconds, instrument metadata, channels and pitch bends. It uses the first tempo or 120 BPM.
-2. [The Drill pipeline](../frontend/src/music/transformDrill.ts) scores major and minor scales using pitch-class counts and extra tonic weight. For detected major input it lowers thirds, sixths and sevenths relative to the root.
+2. [The Drill pipeline](../apps/midi-shift/src/music/transformDrill.ts) scores major and minor scales using pitch-class counts and extra tonic weight. For detected major input it lowers thirds, sixths and sevenths relative to the root.
 3. It removes source percussion and generates eighth-note closed hats. The lowest average pitched track becomes the bass source, even if it is the only melody. Seeded generators rebuild bass holds and add selected slides.
 4. The application retains original and transformed tracks. The version 1 log includes stage descriptions, snapshots and a timestamp. The page creates a new MIDI file for export.
 
@@ -26,11 +26,11 @@ The export model omits tempo maps, meter changes and controllers such as sustain
 
 Public assets use root-relative paths. BrowserRouter deep links depend on host fallback rules. IndexedDB access depends on the browser origin. Preserve the current origin and storage schema while moving source directories.
 
-Hosting settings are external or undocumented. The audit did not verify a live deployment or production build. No automated tests or CI workflow were tracked at the baseline. Four [bundled MIDI samples](../frontend/public/samples/) are available for characterization.
+Hosting settings are external or undocumented. The audit did not verify a live deployment or production build. No automated tests or CI workflow were tracked at the baseline. Four [bundled MIDI samples](../apps/midi-shift/public/samples/) are available for characterization.
 
 ## Proposed migration boundaries
 
-All paths below are proposals. Introduce npm workspaces around `frontend/` first, with a private root manifest and one npm lockfile. Validate the install and deployment before relocating the app.
+The app relocation and npm workspace setup are complete. The package boundaries below remain proposals. Validate deployment settings before changing hosting.
 
 | Proposed location | Responsibility |
 | --- | --- |

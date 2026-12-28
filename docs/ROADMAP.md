@@ -19,15 +19,15 @@ MIDI Shift is the working prototype. The [architecture audit baseline](ARCHITECT
 
 **Ready when** regression checks can detect changes in musical results and critical user workflows.
 
-## 2. Introduce npm workspaces in place
+## 2. Introduce npm workspaces in place — complete
 
-Register `frontend/` as the first workspace. Add root commands and ignore rules, pin compatible tooling and consolidate the npm lockfile. Review resolution changes. Keep dependency upgrades separate.
+Registered `apps/midi-shift/` as the first workspace. Add root commands and ignore rules, pin compatible tooling and consolidate the npm lockfile. Review resolution changes. Keep dependency upgrades separate.
 
 **Ready when** a clean root install, application build, regression suite and preview deployment succeed with the existing application path.
 
-## 3. Move MIDI Shift
+## 3. Move MIDI Shift — complete
 
-Relocate the app to `apps/midi-shift/` in a dedicated move. Update workspace references and coordinate host settings before production promotion. Keep the previous deployment available.
+Relocated the app to `apps/midi-shift/` in a dedicated move. Update workspace references and coordinate host settings before production promotion. Keep the previous deployment available.
 
 **Ready when** the preview serves assets and direct routes, the production origin and IndexedDB identifiers are preserved, previously saved files remain accessible on the original origin and Git history is traceable. Roll back the deployment if compatibility checks fail.
 

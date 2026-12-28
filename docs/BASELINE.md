@@ -29,9 +29,9 @@ git diff --exit-code genre-changer-v1 -- frontend
 
 ## Verified local toolchain and scripts
 
-Darwin arm64, Node.js **v23.7.0**, npm **10.9.2**. Checks used the existing `frontend/node_modules`. No installation, upgrades or clean-environment test took place.
+Darwin arm64, Node.js **v23.7.0**, npm **10.9.2**. Checks used the existing `apps/midi-shift/node_modules`. No installation, upgrades or clean-environment test took place.
 
-| Command in `frontend/` | Result |
+| Command in `apps/midi-shift/` | Result |
 | --- | --- |
 | `npm ls --depth=0` | Listed all 19 direct packages without dependency diagnostics |
 | `npm run build` | Exit 0. `tsc -b && vite build` completed with zero reported errors or warnings. Vite transformed 105 modules in a build reported as 520 ms. |
@@ -43,7 +43,7 @@ Vite reported 0.65 kB HTML, 89.53 kB CSS, 331.76 kB JavaScript and a 2,707.51 kB
 
 ### Configuration inspected
 
-[package.json](../frontend/package.json) defines a private ESM package named `frontend` at 0.0.0 with npm lockfile v3. The repository has no root manifest, workspace, pinned runtime or test script. Run npm commands inside `frontend/`. The other scripts are `dev` (Vite) and `preview` (Vite preview).
+[package.json](../apps/midi-shift/package.json) defines a private ESM package named `frontend` at 0.0.0 with npm lockfile v3. The repository has no root manifest, workspace, pinned runtime or test script. Run npm commands inside `apps/midi-shift/`. The other scripts are `dev` (Vite) and `preview` (Vite preview).
 
 | Group | Installed direct versions |
 | --- | --- |
@@ -51,13 +51,13 @@ Vite reported 0.65 kB HTML, 89.53 kB CSS, 331.76 kB JavaScript and a 2,707.51 kB
 | Build and types | Vite 8.3.1, @vitejs/plugin-react 6.0.2, TypeScript 6.0.3, @types/node 24.12.4, @types/react 19.2.14, @types/react-dom 19.2.3 |
 | Lint | ESLint 10.4.0, @eslint/js 10.0.1, typescript-eslint 8.59.3, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.2, globals 17.6.0 |
 
-[TypeScript](../frontend/tsconfig.json) references browser and Vite configuration projects. Both use ES2023, ESNext modules, bundler resolution, no emit, skipped library checking and unused-symbol checks. Strictness is implicit. Preserve separate browser and Node environments when sharing compiler defaults. [Vite](../frontend/vite.config.ts) registers only React. [ESLint](../frontend/eslint.config.js) applies TypeScript, hooks and refresh rules and ignores dist. No automated suite or CI workflow was found. The root README mentions FastAPI, but no backend is present.
+[TypeScript](../apps/midi-shift/tsconfig.json) references browser and Vite configuration projects. Both use ES2023, ESNext modules, bundler resolution, no emit, skipped library checking and unused-symbol checks. Strictness is implicit. Preserve separate browser and Node environments when sharing compiler defaults. [Vite](../apps/midi-shift/vite.config.ts) registers only React. [ESLint](../apps/midi-shift/eslint.config.js) applies TypeScript, hooks and refresh rules and ignores dist. No automated suite or CI workflow was found. The root README mentions FastAPI, but no backend is present.
 
 ## Executed MIDI checks and sample inventory
 
-A one-off Node check transpiled the existing TypeScript in memory. It ran the parsing and serialization statements from [DrillPage](../frontend/src/pages/DrillPage.tsx) outside React, using file bytes in place of browser file reads. It called [transformToDrillWithLog](../frontend/src/music/transformDrill.ts) twice per sample, compared output tracks by deep equality and checked the input against a pre-run clone after the first call. All comparisons passed. Timestamps were outside the track comparison.
+A one-off Node check transpiled the existing TypeScript in memory. It ran the parsing and serialization statements from [DrillPage](../apps/midi-shift/src/pages/DrillPage.tsx) outside React, using file bytes in place of browser file reads. It called [transformToDrillWithLog](../apps/midi-shift/src/music/transformDrill.ts) twice per sample, compared output tracks by deep equality and checked the input against a pre-run clone after the first call. All comparisons passed. Timestamps were outside the track comparison.
 
-Each row represents a file under [public/samples](../frontend/public/samples/). BPM is rounded for display. The key is the algorithm’s estimate. Counts are tracks / notes / bend events. All four runs chose zero-based source track 2 for bass.
+Each row represents a file under [public/samples](../apps/midi-shift/public/samples/). BPM is rounded for display. The key is the algorithm’s estimate. Counts are tracks / notes / bend events. All four runs chose zero-based source track 2 for bass.
 
 | File | BPM | Key estimate | Parsed input | Transformed | Export reparsed |
 | --- | ---: | --- | --- | --- | --- |
@@ -76,17 +76,17 @@ The following findings describe code paths and predicted risks. No browser sessi
 
 | Area | Current code and implications |
 | --- | --- |
-| Import | [MidiLibrary](../frontend/src/components/transformer/MidiLibrary.tsx) filters .mid and .midi filenames. DrillPage fetches built-in samples and reads user files as buffers. Sample errors have a UI path. The user-file load promise is discarded without a corresponding parse catch. A malformed file may persist and fail again. |
+| Import | [MidiLibrary](../apps/midi-shift/src/components/transformer/MidiLibrary.tsx) filters .mid and .midi filenames. DrillPage fetches built-in samples and reads user files as buffers. Sample errors have a UI path. The user-file load promise is discarded without a corresponding parse catch. A malformed file may persist and fail again. |
 | Parsing and export | Empty tracks are discarded. Notes use seconds and the first tempo defaults to 120 BPM if absent. Export constructs a new single-tempo file, `drill-transformed.mid`, with track names, channels, programs, notes and bends. Tempo maps, original tick resolution, meter and sustain controls are not preserved by this mapping. Keep representation changes separate from relocation. |
 | Analysis | Pitch-class counts favor the tonic and exclude percussion. A tie with no pitched evidence yields C major. The lowest average pitched track wins bass selection, even a lone melody. These are heuristics. No dedicated melody classifier was found. |
 | Drill | Stages are analysis, tonality, percussion, hats, bass, slides and output. Major thirds, sixths and sevenths are lowered for detected major material. All source percussion including kicks and snares is replaced by alternating eighth-note closed hats on MIDI channel 10. Seeded bass holds and slides retain the source program. Test extreme pitch bounds, channel sharing and the assumed two-semitone bend range. |
-| UI and logs | DrillPage combines I/O, React state and synchronous transformation with 450, 600 and 850 ms presentation delays. Full before/after snapshots increase memory use. [DetailsPanel](../frontend/src/components/transformer/DetailsPanel.tsx) offers text and JSON logs. Preserve schema v1, stage IDs and track indices. Exclude generated timestamps from deterministic comparisons. |
-| Playback | [PlaybackPanel](../frontend/src/components/transformer/PlaybackPanel.tsx) schedules oscillators and noise through Web Audio with master gain. It does not schedule pitch bends or faithfully reproduce instrument programs. Preview cannot validate slide export. Check stopping, switching and cleanup on long arrangements. |
-| Storage | [midiStorage](../frontend/src/components/transformer/midiStorage.ts) stores File objects keyed by ID in IndexedDB `midi-shift`, store `midi-library`, version 1. Optimistic updates and console-only persistence errors can leave the UI inconsistent after reload. Preserve scheme, host, port and schema. A different origin cannot directly read the original library. |
+| UI and logs | DrillPage combines I/O, React state and synchronous transformation with 450, 600 and 850 ms presentation delays. Full before/after snapshots increase memory use. [DetailsPanel](../apps/midi-shift/src/components/transformer/DetailsPanel.tsx) offers text and JSON logs. Preserve schema v1, stage IDs and track indices. Exclude generated timestamps from deterministic comparisons. |
+| Playback | [PlaybackPanel](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules oscillators and noise through Web Audio with master gain. It does not schedule pitch bends or faithfully reproduce instrument programs. Preview cannot validate slide export. Check stopping, switching and cleanup on long arrangements. |
+| Storage | [midiStorage](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores File objects keyed by ID in IndexedDB `midi-shift`, store `midi-library`, version 1. Optimistic updates and console-only persistence errors can leave the UI inconsistent after reload. Preserve scheme, host, port and schema. A different origin cannot directly read the original library. |
 
 ## Remaining asset inventory and provenance
 
-Paths below are relative to [frontend/public](../frontend/public/). Loop names and creator handles come from [VinylGenreSelector](../frontend/src/components/VinylGenreSelector.tsx). [LoopPreviewCredit](../frontend/src/components/home/LoopPreviewCredit.tsx) links the filename to the [source map](../frontend/src/components/home/genreLoopSources.ts). These are recorded attributions only.
+Paths below are relative to [frontend/public](../apps/midi-shift/public/). Loop names and creator handles come from [VinylGenreSelector](../apps/midi-shift/src/components/VinylGenreSelector.tsx). [LoopPreviewCredit](../apps/midi-shift/src/components/home/LoopPreviewCredit.tsx) links the filename to the [source map](../apps/midi-shift/src/components/home/genreLoopSources.ts). These are recorded attributions only.
 
 | WAV under `sample-loops/` | Recorded Looperman ID | JPEG under `sample-images/` |
 | --- | --- | --- |
@@ -95,20 +95,20 @@ Paths below are relative to [frontend/public](../frontend/public/). Loop names a
 | house loop sample - iosdaw.wav | 428755 | house-sample-image.jpg |
 | lo-fi loop sample - prodessential.wav | 427853 | lofi-sample-image.jpg |
 
-The two public icons are `vinyl-favicon.png` and `volume-icon.png`. A separate source asset, `frontend/src/assets/home-dark-walnut.png`, is bundled with a hashed name. The loop credits do not establish image provenance.
+The two public icons are `vinyl-favicon.png` and `volume-icon.png`. A separate source asset, `apps/midi-shift/src/assets/home-dark-walnut.png`, is bundled with a hashed name. The loop credits do not establish image provenance.
 
 No repository license, asset permission records or explicit creator credits for the MIDI and images were located. A MIDI metadata check found no copyrightNotice events in the four samples. Source pages and redistribution rights have not been verified. Record authorship, terms and permitted uses before reusing these assets across IAN products.
 
 ## Deployment inspection and recovery
 
-[BrowserRouter](../frontend/src/App.tsx) uses root routes. Vite has no custom base or output override. The favicon, samples, images and loops use root-relative URLs. A subpath move risks broken links. Direct route refreshes require host fallback to index.html while preserving asset responses. The observed local build output is `frontend/dist/`.
+[BrowserRouter](../apps/midi-shift/src/App.tsx) uses root routes. Vite has no custom base or output override. The favicon, samples, images and loops use root-relative URLs. A subpath move risks broken links. Direct route refreshes require host fallback to index.html while preserving asset responses. The observed local build output is `apps/midi-shift/dist/`.
 
 No tracked provider configuration, SPA rewrite file, container definition or deployment workflow was found. GitHub main does not establish which revision is deployed. Before changing build roots, record the provider, deployed SHA and artifact ID, production branch, domain and origin, runtime, install and build commands, working directory, output path, environment requirements and rewrite rules. Verify rollback access and a preview against those settings.
 
 ### Recovery procedure for a future operator
 
 1. Preserve local changes and existing refs. Compare the tag target with the full commit above. Stop on mismatch. For isolated source recovery from the repository root, use `git worktree add --detach ../midi-shift-recovery ccc39ae0039230b30e1e8e56dde706866e432aeb` with an unused destination. This revision predates IAN documentation.
-2. In the isolated worktree’s `frontend/`, once installation is authorized, restore dependencies with `npm ci` using a validated runtime. Run `npm run build`, `npm run lint` and `npm run preview`. Compare results and complete the checklist. A new worktree does not include ignored dependencies.
+2. In the isolated worktree’s `apps/midi-shift/`, once installation is authorized, restore dependencies with `npm ci` using a validated runtime. Run `npm run build`, `npm run lint` and `npm run preview`. Compare results and complete the checklist. A new worktree does not include ignored dependencies.
 3. For a production incident, prefer the host’s previously verified successful artifact and settings. Confirm its deployed SHA first. If rebuilding is necessary, stage the verified deployment revision and validate before promotion. Keep the same origin and database identifiers. Never clear site data as a rollback step.
 4. Recheck deep links, assets, existing library access and export on the original origin. Record the restored revision and results. Source rollback alone cannot recover deleted browser data.
 
