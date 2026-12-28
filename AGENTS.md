@@ -22,3 +22,26 @@ Read [Architecture](docs/ARCHITECTURE.md) for current boundaries and [Roadmap](d
 At the audited baseline, run npm scripts from `frontend/`. Use `npm run lint` and `npm run build` when applicable and permitted. The build writes artifacts. There is no test script yet. Check current manifests before choosing commands.
 
 Exercise affected workflows with bundled samples and report checks run, failures and unverified behavior. Never claim a deployment, test result or research finding without evidence.
+
+## Agent Efficiency
+
+- Inspect only files directly relevant to the current task.
+- Do not repeat completed repository audits.
+- Read additional documentation only when relevant.
+- Avoid unnecessary planning and exploration.
+- Do not spawn subagents unless explicitly requested.
+- Prefer minimal, targeted changes.
+- Run relevant tests rather than unrelated validation.
+- Do not generate additional documentation unless requested.
+- Keep progress updates and final summaries concise.
+- Stop once the acceptance criteria are satisfied.
+- Request clarification only when ambiguity materially affects implementation.
+
+## Package Management
+
+- The repository is not yet an npm workspace.
+- All npm commands must run inside frontend/.
+- Do not generate package manifests or lockfiles
+  at the repository root.
+- Verify the working directory before installing
+  dependencies or running npm scripts.
