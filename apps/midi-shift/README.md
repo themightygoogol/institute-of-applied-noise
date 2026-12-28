@@ -140,7 +140,7 @@ Genre-specific transformation logic is kept independent wherever possible, while
 
 ## Running Locally
 
-Clone the repository:
+From the repository root:
 
 ```bash
 git clone <repository-url>
@@ -150,13 +150,13 @@ cd <repository-name>
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Start the development server:
 
 ```bash
-npm run dev
+npm run dev --workspace=@ian/midi-shift
 ```
 
 Vite will start a local development server and provide the address in the terminal.

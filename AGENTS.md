@@ -19,7 +19,7 @@ Read [Architecture](docs/ARCHITECTURE.md) for current boundaries and [Roadmap](d
 
 ## Verification
 
-At the audited baseline, run npm scripts from `frontend/`. Use `npm run lint` and `npm run build` when applicable and permitted. The build writes artifacts. There is no test script yet. Check current manifests before choosing commands.
+Run npm commands from the repository root. Use `npm ci`, `npm test`, `npm run lint`, and `npm run build`. App-specific scripts are available with npm workspace selection. Build output is written under `apps/midi-shift/dist/`.
 
 Exercise affected workflows with bundled samples and report checks run, failures and unverified behavior. Never claim a deployment, test result or research finding without evidence.
 
@@ -39,9 +39,7 @@ Exercise affected workflows with bundled samples and report checks run, failures
 
 ## Package Management
 
-- The repository is not yet an npm workspace.
-- All npm commands must run inside frontend/.
-- Do not generate package manifests or lockfiles
-  at the repository root.
-- Verify the working directory before installing
-  dependencies or running npm scripts.
+- This repository uses npm workspaces declared by the private root package.
+- The root package-lock.json is the sole dependency lockfile.
+- The MIDI Shift app is the @ian/midi-shift workspace at apps/midi-shift/.
+- Run installs and scripts from the repository root unless using an explicit --workspace option.
