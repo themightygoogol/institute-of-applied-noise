@@ -1,0 +1,51 @@
+# Architecture
+
+## Existing system at `ccc39ae`
+
+The `genre-changer-v1` baseline contains one application, [MIDI Shift](../frontend/). It runs in the browser. The repository contains no backend, research environment, INTENT application or npm workspace configuration.
+
+| Responsibility | Current implementation |
+| --- | --- |
+| Build | [frontend/package.json](../frontend/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `frontend/`. The build runs `tsc -b && vite build` and targets `frontend/dist/`. |
+| Navigation | [App.tsx](../frontend/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders. |
+| Application coordination | [DrillPage.tsx](../frontend/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads. |
+| Musical domain | [music/](../frontend/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React. |
+| Playback | [PlaybackPanel.tsx](../frontend/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends. |
+| Persistence | [midiStorage.ts](../frontend/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1. |
+
+### Data flow and fidelity
+
+1. A bundled sample or user file enters through `@tonejs/midi`. The page maps nonempty tracks into notes timed in seconds, instrument metadata, channels and pitch bends. It uses the first tempo or 120 BPM.
+2. [The Drill pipeline](../frontend/src/music/transformDrill.ts) scores major and minor scales using pitch-class counts and extra tonic weight. For detected major input it lowers thirds, sixths and sevenths relative to the root.
+3. It removes source percussion and generates eighth-note closed hats. The lowest average pitched track becomes the bass source, even if it is the only melody. Seeded generators rebuild bass holds and add selected slides.
+4. The application retains original and transformed tracks. The version 1 log includes stage descriptions, snapshots and a timestamp. The page creates a new MIDI file for export.
+
+The export model omits tempo maps, meter changes and controllers such as sustain. Imported bends are normalized while generated bends use raw integers. An audit check with the installed library found that a raw bend of 4096 parsed as 0.5 and became zero after another write and read. Test both paths before changing units. The preview cannot verify exported bend fidelity.
+
+### Deployment and testing limits
+
+Public assets use root-relative paths. BrowserRouter deep links depend on host fallback rules. IndexedDB access depends on the browser origin. Preserve the current origin and storage schema while moving source directories.
+
+Hosting settings are external or undocumented. The audit did not verify a live deployment or production build. No automated tests or CI workflow were tracked at the baseline. Four [bundled MIDI samples](../frontend/public/samples/) are available for characterization.
+
+## Proposed migration boundaries
+
+All paths below are proposals. Introduce npm workspaces around `frontend/` first, with a private root manifest and one npm lockfile. Validate the install and deployment before relocating the app.
+
+| Proposed location | Responsibility |
+| --- | --- |
+| `apps/midi-shift/` | Independently buildable React application. Own routes, presentation, library persistence and browser downloads. |
+| `packages/music-core/` | Strict TypeScript domain types, analysis, transformations and structured logs. Keep React, DOM and MIDI library dependencies out. Keep instrument colors in the UI. |
+| `packages/midi-io/` | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core. |
+
+Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Preserve the existing model during extraction. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
+
+## Longer-term options
+
+- **INTENT** could live in `apps/intent/` as a separate React application. Design a project model with stable event identities, clips, beat-relative timing, tempo maps and reversible edits. Use adapters for MIDI Shift data.
+- **Audio** should have a browser-local transport and scheduler independent of React and server availability. Evaluate AudioWorklet or WebAssembly against measured needs. Share an engine only when its responsibilities stabilize.
+- **IAN** could host its public site in `apps/ian-web/` with an independent build and deployment.
+- **Department of Music** experiments could use Python under `research/department-of-music/` with a locked environment, scripts, notebooks and permitted fixtures. Compare implementations through versioned data and documented tolerances.
+- **ASP.NET Core** could support optional services such as project synchronization under `services/ian-api/` if required. Use explicit API contracts and NuGet. Keep Python and .NET dependency management separate from npm.
+
+See the [roadmap](ROADMAP.md) for the checks that govern each transition.

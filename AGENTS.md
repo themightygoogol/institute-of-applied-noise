@@ -1,0 +1,24 @@
+# Working in the Institute of Applied Noise repository
+
+Read [Architecture](docs/ARCHITECTURE.md) for current boundaries and [Roadmap](docs/ROADMAP.md) for proposed changes. Treat future paths as proposals until they exist. See [Vision](docs/VISION.md) for public naming and [Principles](docs/PRINCIPLES.md) for research and design standards.
+
+## Protect MIDI Shift
+
+- Inspect Git status and the affected files before editing. Preserve user changes, existing history and the `genre-changer-v1` tag. Keep moves separate from formatting and behavior changes.
+- Preserve routes, public asset URLs, MIDI import and export, previews, transformation logs and saved libraries. Check the deployment origin and IndexedDB compatibility before changing hosting or storage.
+- Make one reviewable change at a time. Capture current behavior before refactoring. Isolate intentional corrections with regression tests and explain any changed output.
+
+## Engineering
+
+- Keep musical algorithms independent of React, browser APIs and MIDI libraries. Pass explicit inputs and return testable data. Isolate file conversion, storage, playback and UI effects.
+- Use strict TypeScript. Narrow unknown input, check bounds and document timing, channel and pitch-bend units. Avoid unchecked assertions and implicit conversions.
+- Keep real-time audio local to the browser and scheduling independent of React renders and network requests.
+- Provide keyboard access, visible focus, accessible names and alternatives to dragging. Check error recovery and interaction cost.
+- Prefer existing tools and small modules. Introduce dependencies and shared abstractions only for demonstrated needs.
+- Record experiment inputs, versions, seeds, methods and limitations. Label hypotheses and observations separately. Never infer causation from correlation alone.
+
+## Verification
+
+At the audited baseline, run npm scripts from `frontend/`. Use `npm run lint` and `npm run build` when applicable and permitted. The build writes artifacts. There is no test script yet. Check current manifests before choosing commands.
+
+Exercise affected workflows with bundled samples and report checks run, failures and unverified behavior. Never claim a deployment, test result or research finding without evidence.
