@@ -138,6 +138,20 @@ Project state and history availability use separate external-store snapshots so 
 
 Future server-side rendering must create a request-specific store and provide a hydration snapshot consistent with the rendered HTML. Future collaboration should synchronize musical document state while keeping selection, zoom, scrolling, and other transient editor state local to each editor instance. Collaborative undo will need semantics that avoid reverting contributions made by other users; the current single-user snapshot restoration is not suitable for that behavior.
 
+### Arrangement timeline
+
+The initial arrangement uses HTML and CSS for native event handling, accessibility, React integration, text layout, styling, and implementation simplicity. Timeline regions are positioned HTML elements, while repeating CSS backgrounds draw regular beat and bar grids. Track headers stay aligned with their lanes in the same scrollable grid, and the ruler and regions share tick-derived pixel coordinates.
+
+SVG was considered for its explicit coordinate system, vector graphics, paths, and transformations. Canvas was considered for dense graphical rendering, but it requires manual hit testing and redraw management, plus additional accessibility infrastructure. INTENT will use a hybrid rendering strategy where appropriate rather than mandate one rendering technology. SVG may suit region previews, automation curves, and specialized visualizations; Canvas remains a candidate for dense piano rolls and audio waveforms. Rendering performance choices will be based on profiling and empirical measurements.
+
+Musical time remains independent of screen coordinates. Renderer-independent utilities convert integer ticks to pixels using pixels per quarter note as zoom, and convert positions back to the nearest tick with half ticks rounded toward the next greater tick. Zoom and the scroll viewport are local presentation state and never enter project snapshots or undo history. This boundary allows rendering technologies to change without redesigning the musical domain or project store.
+
+Musical geometry takes precedence over decorative styling. Region start and end boundaries come from tick coordinates, with adjacent regions deriving their shared edge from the same tick-to-pixel conversion. Region borders and the highlighted leading edge stay inside the region's box. Visually emphasizing musically significant boundaries is an intentional design direction; the leading edge is intended to support visual hierarchy and directionality. These are design hypotheses, not empirically validated usability findings.
+
+Integer musical coordinates and fractional presentation coordinates are compatible. Tick positions and durations remain integer domain values, while zoom and tick-to-pixel results may be fractional CSS pixels. Preserving these fractional coordinates avoids unnecessary rounding drift as the user zooms.
+
+INTENT remains web-first while preserving the option of future desktop packaging through Electron, Tauri, or another suitable platform. Any future native audio engine should remain separate from the presentation layer. No desktop-specific infrastructure is introduced for the timeline foundation.
+
 ### Project state management
 
 INTENT uses a synchronous, framework-independent project store that manages immutable project snapshots and exposes a subscription-based interface.
