@@ -34,17 +34,17 @@ Hosting settings are external or undocumented. The audit did not verify a live d
 
 The app relocation and npm workspace setup are complete. Validate deployment settings before changing hosting.
 
-| Proposed location      | Responsibility                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                        |
-| `packages/music-core/` | Implemented strict TypeScript musical data types, timing utilities and pure project/track editing. Keep React, DOM and MIDI library dependencies out.  |
-| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core. |
+| Proposed location      | Responsibility                                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                                   |
+| `packages/music-core/` | Implemented strict TypeScript musical data types, timing utilities and pure project, track and region editing. Keep React, DOM and MIDI library dependencies out. |
+| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core.            |
 
 Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
 
 ### Music-core validation and snapshots
 
-Music-core model properties and nested arrays are readonly in TypeScript. Pure editing operations require valid project snapshots, validate only operation inputs and local invariants, and structurally share unchanged values. Callers must treat supplied model objects as immutable; readonly types do not freeze runtime objects. External data boundaries must validate incoming data and establish ownership before exposing it as a project. Editing operations do not deep-clone or freeze project data.
+Music-core model properties and nested arrays are readonly in TypeScript. Pure project, track and region editing operations require valid project snapshots, validate only operation inputs and local invariants, and structurally share unchanged values. Moving a region changes only its project-relative start tick; note timing remains region-relative. Overlapping regions are allowed. Callers must treat supplied model objects as immutable; readonly types do not freeze runtime objects. External data boundaries must validate incoming data and establish ownership before exposing it as a project. Editing operations do not deep-clone or freeze project data.
 
 ## Longer-term options
 
