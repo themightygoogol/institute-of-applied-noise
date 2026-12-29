@@ -47,3 +47,27 @@ h1 {
   color: #a6a49e;
   font-size: 0.9rem;
 }
+
+.intent-history {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.intent-history button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #484641;
+  border-radius: 0.25rem;
+  color: inherit;
+  background: #1b1a18;
+  font: inherit;
+}
+
+.intent-history button:disabled {
+  color: #77746e;
+  cursor: not-allowed;
+}
+
+.intent-history button:focus-visible {
+  outline: 2px solid #c6a77a;
+  outline-offset: 2px;
+}
