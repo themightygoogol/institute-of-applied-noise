@@ -132,6 +132,12 @@ The intended responsibility boundaries are:
 
 The user interface should consume project state through explicit interfaces rather than directly mutating musical data.
 
+React consumes the store through `useProject`, which uses `useSyncExternalStore` for the project snapshot and undo/redo availability. This keeps React as a subscriber to the store rather than a second owner of project state. The application entry point creates a store before rendering and passes it to the root component; `useProject` requires that store explicitly. Explicit ownership was selected over a module-scoped singleton so independent application instances can have isolated state and history lifecycles.
+
+Project state and history availability use separate external-store snapshots so each remains a primitive, stable value for React's consistency checks. Store notifications update all three subscriptions after the same completed transition. A context/provider was deferred because the current root can pass its store directly without an intermediate ownership layer. The present test environment supports server rendering but has no DOM renderer, so hook tests verify snapshots across renders and the store's history transitions rather than scheduling client-side rerenders.
+
+Future server-side rendering must create a request-specific store and provide a hydration snapshot consistent with the rendered HTML. Future collaboration should synchronize musical document state while keeping selection, zoom, scrolling, and other transient editor state local to each editor instance. Collaborative undo will need semantics that avoid reverting contributions made by other users; the current single-user snapshot restoration is not suitable for that behavior.
+
 ### Project state management
 
 INTENT uses a synchronous, framework-independent project store that manages immutable project snapshots and exposes a subscription-based interface.
