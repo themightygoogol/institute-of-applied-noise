@@ -1,10 +1,22 @@
 # MIDI Shift baseline · IAN Phase 0
 
-Recorded 2026-12-28. **Local build and lint passed.** The original Git revision is recoverable from the local and remote tag. Four bundled arrangements were exercised in Node. Browser acceptance, clean installation, live deployment and rollback remain unverified. Keep the [Phase 0 deployment gate](ROADMAP.md) open.
+Recorded 2026-12-28. **At audit time, local build and lint passed.** Four bundled arrangements were exercised in Node. Browser acceptance, clean installation, live deployment and rollback remain unverified. These findings describe the pre-reconstruction audit state. Keep the [Phase 0 deployment gate](ROADMAP.md) open.
 
-## Verified repository state
+## Current history and baseline
 
-The working tree was clean before the audit on `docs/establish-baseline`. HEAD, local `main`, cached `origin/main` and live GitHub `main` agreed at inspection time.
+The reconstructed baseline is commit `098813c3631e83990839949083db9a8b1e81f369`. The stable `genre-changer-v1` tag remains the preferred recovery ref; its tree is identical to the baseline tree. The original unrelated roots were consolidated into a linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original pre-reconstruction history is preserved in an external Git bundle backup.
+
+Check the current refs from the repository root with:
+
+```sh
+git status --short --branch
+git log --oneline --parents --decorate -5
+git rev-parse HEAD 'genre-changer-v1^{commit}' 098813c3631e83990839949083db9a8b1e81f369
+```
+
+## Audit-time repository state (historical)
+
+The following references describe the repository before history reconstruction. The working tree was clean before the audit on `docs/establish-baseline`. HEAD, local `main`, cached `origin/main` and live GitHub `main` agreed at inspection time.
 
 | Reference                        | Object ID                                  |
 | -------------------------------- | ------------------------------------------ |
@@ -14,20 +26,9 @@ The working tree was clean before the audit on `docs/establish-baseline`. HEAD, 
 
 Fetch and push URL for `origin` is `https://github.com/themightygoogol/institute-of-applied-noise.git`. The first sandboxed lookup failed DNS resolution. A read-only retry reached GitHub and confirmed the tag object, its target and main. The separate tag object ID is expected for an annotated tag.
 
-The tagged commit follows merge `0b5f733`, which joins roots `1f80a47` and `8a6bf43`. HEAD adds only AGENTS.md and four IAN documents. The frontend diff against the tag was empty. Preserve both roots, the merge and the tag when moving files.
+At audit time, the tagged commit followed merge `0b5f733`, which joined unrelated roots `1f80a47` and `8a6bf43`. HEAD added only AGENTS.md and four IAN documents. The frontend diff against the tag was empty. These are historical findings; the roots were later consolidated into the linear history described above.
 
-Repeat from the repository root using these read-only checks.
-
-```sh
-git status --short --branch
-git remote -v
-git log --oneline --parents --decorate -5
-git rev-parse HEAD 'genre-changer-v1^{commit}' ccc39ae
-git ls-remote origin refs/heads/main refs/tags/genre-changer-v1 'refs/tags/genre-changer-v1^{}'
-git diff --exit-code genre-changer-v1 -- frontend
-```
-
-## Verified local toolchain and scripts
+## Audit-time local toolchain and scripts (historical)
 
 Darwin arm64, Node.js **v23.7.0**, npm **10.9.2**. Checks used the existing `apps/midi-shift/node_modules`. No installation, upgrades or clean-environment test took place.
 
@@ -70,7 +71,7 @@ The check wrote MIDI bytes in memory and reparsed them with the same library. Ma
 
 **Reproduced defect — pitch-bend loss.** With @tonejs/midi 2.0.28, create a track with a bend at tick 1 of raw value 4096, serialize and parse it. The parsed value was 0.5. Writing 0.5 unchanged into another track and repeating the round trip returned 0. The library normalizes on read and forwards the value on write. The page forwards imported values unchanged, while generated slides use raw integers. None of the four samples has input bends. Add separate imported and generated bend tests before extracting MIDI I/O. Check actual values and resets, beyond event counts.
 
-## Static inspection and migration risks
+## Static inspection and migration risks at audit time
 
 The following findings describe code paths and predicted risks. No browser session, listening test or user storage operation was performed.
 
@@ -107,7 +108,7 @@ No tracked provider configuration, SPA rewrite file, container definition or dep
 
 ### Recovery procedure for a future operator
 
-1. Preserve local changes and existing refs. Compare the tag target with the full commit above. Stop on mismatch. For isolated source recovery from the repository root, use `git worktree add --detach ../midi-shift-recovery ccc39ae0039230b30e1e8e56dde706866e432aeb` with an unused destination. This revision predates IAN documentation.
+1. Preserve local changes and existing refs. Verify that the `genre-changer-v1` tree matches baseline commit `098813c3631e83990839949083db9a8b1e81f369`. For isolated source recovery from the repository root, use `git worktree add --detach ../midi-shift-recovery genre-changer-v1` with an unused destination. This baseline predates IAN documentation.
 2. In the isolated worktree’s `apps/midi-shift/`, once installation is authorized, restore dependencies with `npm ci` using a validated runtime. Run `npm run build`, `npm run lint` and `npm run preview`. Compare results and complete the checklist. A new worktree does not include ignored dependencies.
 3. For a production incident, prefer the host’s previously verified successful artifact and settings. Confirm its deployed SHA first. If rebuilding is necessary, stage the verified deployment revision and validate before promotion. Keep the same origin and database identifiers. Never clear site data as a rollback step.
 4. Recheck deep links, assets, existing library access and export on the original origin. Record the restored revision and results. Source rollback alone cannot recover deleted browser data.

@@ -1,10 +1,10 @@
 # Roadmap
 
-MIDI Shift is the working prototype. The [architecture audit baseline](ARCHITECTURE.md) is `ccc39ae`, tagged locally as `genre-changer-v1`. The work below is proposed. Phases describe dependencies and acceptance checks, without release dates.
+MIDI Shift is the working prototype. The [architecture audit baseline](ARCHITECTURE.md) is `098813c3631e83990839949083db9a8b1e81f369`. The stable `genre-changer-v1` tag is the preferred recovery ref and has the same tree. The original unrelated roots were consolidated into linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original history is preserved in an external Git bundle backup. The work below is proposed. Phases describe dependencies and acceptance checks, without release dates.
 
 ## 0. Confirm the baseline
 
-- Verify the remote tag and branch ancestry. Preserve both original roots and their merge.
+- Verify that the `genre-changer-v1` tree matches the documented baseline tree and inspect current branch ancestry.
 - Record Node and npm versions, build and lint results, hosting root, install and build commands, output path, production branch, origin and SPA rewrites.
 - Inventory bundled asset provenance and permissions. Document manual smoke checks and how to redeploy the known working revision.
 

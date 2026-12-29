@@ -1,8 +1,8 @@
 # Architecture
 
-## Existing system at `ccc39ae`
+## Existing system at baseline `098813c3631e83990839949083db9a8b1e81f369`
 
-At the original `genre-changer-v1` baseline, MIDI Shift lived in `frontend/`. It now lives at [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It runs in the browser. The repository still contains no backend, research environment or INTENT application. npm workspaces are configured at the repository root.
+At this baseline snapshot, MIDI Shift lived in `frontend/`. The original unrelated Git roots were later consolidated into linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original history is preserved in an external Git bundle backup. Current application and package boundaries are described below.
 
 | Responsibility           | Current implementation                                                                                                                                                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
