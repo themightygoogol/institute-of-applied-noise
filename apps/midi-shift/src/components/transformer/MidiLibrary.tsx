@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import SamplePicker, { type MidiSample } from "./SamplePicker";
-import { MIDI_LIBRARY_DRAG_TYPE } from "./midiLibraryDrag";
-import "./MidiLibrary.css";
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import SamplePicker, { type MidiSample } from './SamplePicker'
+import { MIDI_LIBRARY_DRAG_TYPE } from './midiLibraryDrag'
+import './MidiLibrary.css'
 
 export interface UserMidiFile {
-  id: string;
-  file: File;
+  id: string
+  file: File
 }
 
 interface MidiLibraryProps {
-  busy?: boolean;
-  samples: MidiSample[];
-  userMidis: UserMidiFile[];
-  currentFileName: string | null;
-  loadingSample: string | null;
-  error: string | null;
-  onImportFiles: (files: File[]) => void;
-  onDeleteUserMidi: (id: string) => void;
+  busy?: boolean
+  samples: MidiSample[]
+  userMidis: UserMidiFile[]
+  currentFileName: string | null
+  loadingSample: string | null
+  error: string | null
+  onImportFiles: (files: File[]) => void
+  onDeleteUserMidi: (id: string) => void
 }
 
 export default function MidiLibrary({
@@ -29,86 +29,86 @@ export default function MidiLibrary({
   onImportFiles,
   onDeleteUserMidi,
 }: MidiLibraryProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [samplesExpanded, setSamplesExpanded] = useState(false);
-  const [externalDragActive, setExternalDragActive] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [samplesExpanded, setSamplesExpanded] = useState(false)
+  const [externalDragActive, setExternalDragActive] = useState(false)
 
   function getMidiFiles(files: FileList | null): File[] {
     return Array.from(files ?? []).filter((file) => {
-      const lowerName = file.name.toLowerCase();
+      const lowerName = file.name.toLowerCase()
 
-      return lowerName.endsWith(".mid") || lowerName.endsWith(".midi");
-    });
+      return lowerName.endsWith('.mid') || lowerName.endsWith('.midi')
+    })
   }
 
   function handleImport(event: ChangeEvent<HTMLInputElement>) {
-    const files = getMidiFiles(event.target.files);
+    const files = getMidiFiles(event.target.files)
 
     if (files.length > 0) {
-      onImportFiles(files);
+      onImportFiles(files)
     }
 
-    event.target.value = "";
+    event.target.value = ''
   }
 
   useEffect(() => {
     function containsFiles(event: DragEvent) {
-      return Array.from(event.dataTransfer?.types ?? []).includes("Files");
+      return Array.from(event.dataTransfer?.types ?? []).includes('Files')
     }
 
     function handleWindowDragOver(event: DragEvent) {
       if (!containsFiles(event)) {
-        return;
+        return
       }
 
-      event.preventDefault();
+      event.preventDefault()
 
-      setExternalDragActive(true);
+      setExternalDragActive(true)
     }
 
     function handleWindowDragLeave(event: DragEvent) {
       if (event.relatedTarget === null) {
-        setExternalDragActive(false);
+        setExternalDragActive(false)
       }
     }
 
     function handleWindowDrop(event: DragEvent) {
       if (!containsFiles(event)) {
-        return;
+        return
       }
 
-      event.preventDefault();
+      event.preventDefault()
 
-      setExternalDragActive(false);
+      setExternalDragActive(false)
 
-      const files = getMidiFiles(event.dataTransfer?.files ?? null);
+      const files = getMidiFiles(event.dataTransfer?.files ?? null)
 
       if (files.length > 0) {
-        onImportFiles(files);
+        onImportFiles(files)
       }
     }
 
-    window.addEventListener("dragover", handleWindowDragOver);
+    window.addEventListener('dragover', handleWindowDragOver)
 
-    window.addEventListener("dragleave", handleWindowDragLeave);
+    window.addEventListener('dragleave', handleWindowDragLeave)
 
-    window.addEventListener("drop", handleWindowDrop);
+    window.addEventListener('drop', handleWindowDrop)
 
     return () => {
-      window.removeEventListener("dragover", handleWindowDragOver);
+      window.removeEventListener('dragover', handleWindowDragOver)
 
-      window.removeEventListener("dragleave", handleWindowDragLeave);
+      window.removeEventListener('dragleave', handleWindowDragLeave)
 
-      window.removeEventListener("drop", handleWindowDrop);
-    };
-  }, [onImportFiles]);
+      window.removeEventListener('drop', handleWindowDrop)
+    }
+  }, [onImportFiles])
 
   return (
     <aside
       className={
         externalDragActive
-          ? "midi-library external-drag-active"
-          : "midi-library"
+          ? 'midi-library external-drag-active'
+          : 'midi-library'
       }
       aria-label="MIDI library"
     >
@@ -159,28 +159,28 @@ export default function MidiLibrary({
           ) : (
             <div className="user-midi-grid" role="list">
               {userMidis.map(({ id, file }) => {
-                const selected = currentFileName === file.name;
+                const selected = currentFileName === file.name
 
                 return (
                   <div
                     key={id}
                     className={
                       selected
-                        ? "user-midi-document selected"
-                        : "user-midi-document"
+                        ? 'user-midi-document selected'
+                        : 'user-midi-document'
                     }
                     draggable
                     title={file.name}
                     onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = "copy";
+                      event.dataTransfer.effectAllowed = 'copy'
 
                       event.dataTransfer.setData(
                         MIDI_LIBRARY_DRAG_TYPE,
                         JSON.stringify({
-                          kind: "user",
+                          kind: 'user',
                           id,
                         }),
-                      );
+                      )
                     }}
                   >
                     <button
@@ -191,15 +191,15 @@ export default function MidiLibrary({
                       title="Remove from library"
                       draggable={false}
                       onDragStart={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
+                        event.preventDefault()
+                        event.stopPropagation()
                       }}
                       onMouseDown={(event) => {
-                        event.stopPropagation();
+                        event.stopPropagation()
                       }}
                       onClick={(event) => {
-                        event.stopPropagation();
-                        onDeleteUserMidi(id);
+                        event.stopPropagation()
+                        onDeleteUserMidi(id)
                       }}
                     >
                       ×
@@ -212,7 +212,7 @@ export default function MidiLibrary({
 
                     <strong>{file.name}</strong>
                   </div>
-                );
+                )
               })}
             </div>
           )}
@@ -221,8 +221,8 @@ export default function MidiLibrary({
         <section
           className={
             samplesExpanded
-              ? "midi-library-section midi-library-samples expanded"
-              : "midi-library-section midi-library-samples"
+              ? 'midi-library-section midi-library-samples expanded'
+              : 'midi-library-section midi-library-samples'
           }
         >
           <button
@@ -254,5 +254,5 @@ export default function MidiLibrary({
         </section>
       </div>
     </aside>
-  );
+  )
 }

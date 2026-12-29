@@ -1,21 +1,26 @@
-import HardwareScrews from "./HardwareScrews";
-import "./MidiMachine.css";
+import HardwareScrews from './HardwareScrews'
+import './MidiMachine.css'
 
 export type MachineState =
-  "idle" | "loaded" | "feeding" | "analyzing" | "transforming" | "complete";
+  | 'idle'
+  | 'loaded'
+  | 'feeding'
+  | 'analyzing'
+  | 'transforming'
+  | 'complete'
 
 interface MidiMachineProps {
-  title?: string;
-  controlsDisabled?: boolean;
-  fileName: string | null;
-  state: MachineState;
-  onTransform: () => void;
-  onDownload: () => void;
-  onClearFile: () => void;
+  title?: string
+  controlsDisabled?: boolean
+  fileName: string | null
+  state: MachineState
+  onTransform: () => void
+  onDownload: () => void
+  onClearFile: () => void
 }
 
 export default function MidiMachine({
-  title = "MIDI Transformer",
+  title = 'MIDI Transformer',
   controlsDisabled = false,
   fileName,
   state,
@@ -23,70 +28,70 @@ export default function MidiMachine({
   onDownload,
   onClearFile,
 }: MidiMachineProps) {
-  const hasFile = Boolean(fileName);
+  const hasFile = Boolean(fileName)
 
   const isProcessing =
-    state === "feeding" || state === "analyzing" || state === "transforming";
+    state === 'feeding' || state === 'analyzing' || state === 'transforming'
 
   const transportActive =
-    state === "loaded" ||
-    state === "feeding" ||
-    state === "analyzing" ||
-    state === "transforming";
+    state === 'loaded' ||
+    state === 'feeding' ||
+    state === 'analyzing' ||
+    state === 'transforming'
 
   function getStatusText() {
     switch (state) {
-      case "idle":
-        return "awaiting midi input";
+      case 'idle':
+        return 'awaiting midi input'
 
-      case "loaded":
-        return "media detected";
+      case 'loaded':
+        return 'media detected'
 
-      case "feeding":
-        return "mounting midi sequence";
+      case 'feeding':
+        return 'mounting midi sequence'
 
-      case "analyzing":
-        return "analyzing harmonic structure";
+      case 'analyzing':
+        return 'analyzing harmonic structure'
 
-      case "transforming":
-        return "constructing drill arrangement";
+      case 'transforming':
+        return 'constructing drill arrangement'
 
-      case "complete":
-        return "transformation complete";
+      case 'complete':
+        return 'transformation complete'
     }
   }
 
   function getTerminalPrefix() {
     switch (state) {
-      case "idle":
-        return "SYS";
-      case "loaded":
-        return "MIDI";
-      case "feeding":
-        return "LOAD";
-      case "analyzing":
-        return "SCAN";
-      case "transforming":
-        return "PROC";
-      case "complete":
-        return "DONE";
+      case 'idle':
+        return 'SYS'
+      case 'loaded':
+        return 'MIDI'
+      case 'feeding':
+        return 'LOAD'
+      case 'analyzing':
+        return 'SCAN'
+      case 'transforming':
+        return 'PROC'
+      case 'complete':
+        return 'DONE'
     }
   }
 
   function getTransportText() {
     switch (state) {
-      case "idle":
-        return "EMPTY";
-      case "loaded":
-        return "LOADED";
-      case "feeding":
-        return "FEED";
-      case "analyzing":
-        return "SCAN";
-      case "transforming":
-        return "WRITE";
-      case "complete":
-        return "DONE";
+      case 'idle':
+        return 'EMPTY'
+      case 'loaded':
+        return 'LOADED'
+      case 'feeding':
+        return 'FEED'
+      case 'analyzing':
+        return 'SCAN'
+      case 'transforming':
+        return 'WRITE'
+      case 'complete':
+        return 'DONE'
     }
   }
 
@@ -98,7 +103,7 @@ export default function MidiMachine({
           <span className="machine-kicker">{title.toUpperCase()}</span>
         </header>
 
-        <div className={`machine-bay ${hasFile ? "closed" : "open"}`}>
+        <div className={`machine-bay ${hasFile ? 'closed' : 'open'}`}>
           <div className="machine-bay-frame">
             <div className="machine-door">
               <div className="machine-door-face">
@@ -163,8 +168,8 @@ export default function MidiMachine({
 
         <div
           className={`machine-transport ${
-            transportActive ? "active" : ""
-          } ${isProcessing ? "processing" : ""}`}
+            transportActive ? 'active' : ''
+          } ${isProcessing ? 'processing' : ''}`}
         >
           <div className="transport-window">
             <div className="transport-reel reel-left" aria-hidden="true">
@@ -234,7 +239,7 @@ export default function MidiMachine({
         </div>
 
         <div className="machine-controls">
-          {state === "loaded" && (
+          {state === 'loaded' && (
             <button
               type="button"
               className="machine-transform-button"
@@ -250,7 +255,7 @@ export default function MidiMachine({
             <div className="machine-processing-label">MACHINE ACTIVE</div>
           )}
 
-          {state === "complete" && (
+          {state === 'complete' && (
             <button
               type="button"
               className="machine-download-button"
@@ -263,5 +268,5 @@ export default function MidiMachine({
         </div>
       </div>
     </section>
-  );
+  )
 }

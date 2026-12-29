@@ -1,51 +1,51 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { genreLoopSources } from "./genreLoopSources";
-import "./HomeHologramCredit.css";
-import "./HomeDisplayPolish.css";
+import { useLayoutEffect, useRef, useState } from 'react'
+import { genreLoopSources } from './genreLoopSources'
+import './HomeHologramCredit.css'
+import './HomeDisplayPolish.css'
 
 export default function LoopPreviewCredit({
   genreId,
 }: {
-  genreId: string | null;
+  genreId: string | null
 }) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const [filename, setFilename] = useState("");
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [filename, setFilename] = useState('')
   useLayoutEffect(() => {
-    const home = hostRef.current?.closest(".home-page");
-    if (!home) return;
+    const home = hostRef.current?.closest('.home-page')
+    if (!home) return
     const update = () => {
       const audio = home.querySelector<HTMLAudioElement>(
-        ".vinyl-selector audio",
-      );
-      const src = audio?.getAttribute("src") || "";
-      let name = src.split("/").pop()?.split(/[?#]/)[0] || "";
+        '.vinyl-selector audio',
+      )
+      const src = audio?.getAttribute('src') || ''
+      let name = src.split('/').pop()?.split(/[?#]/)[0] || ''
       try {
-        name = decodeURIComponent(name);
+        name = decodeURIComponent(name)
       } catch {
-        console.warn("failed to decode filename:", name);
+        console.warn('failed to decode filename:', name)
       }
-      setFilename(genreId ? name : "");
-    };
-    const observer = new MutationObserver(update);
+      setFilename(genreId ? name : '')
+    }
+    const observer = new MutationObserver(update)
     observer.observe(home, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["src"],
-    });
-    home.addEventListener("loadstart", update, true);
-    update();
+      attributeFilter: ['src'],
+    })
+    home.addEventListener('loadstart', update, true)
+    update()
     return () => {
-      observer.disconnect();
-      home.removeEventListener("loadstart", update, true);
-    };
-  }, [genreId]);
-  const source = genreId ? genreLoopSources[genreId] : "";
+      observer.disconnect()
+      home.removeEventListener('loadstart', update, true)
+    }
+  }, [genreId])
+  const source = genreId ? genreLoopSources[genreId] : ''
   const safeSource =
     source && /^https?:\/\//i.test(source)
       ? source
-      : "https://www.looperman.com/loops";
-  const label = genreId ? filename || "LOOP PREVIEW" : "NO LOOP SELECTED";
+      : 'https://www.looperman.com/loops'
+  const label = genreId ? filename || 'LOOP PREVIEW' : 'NO LOOP SELECTED'
   return (
     <div className="loop-preview-credit" ref={hostRef}>
       <small>PREVIEW LOOP</small>
@@ -66,5 +66,5 @@ export default function LoopPreviewCredit({
         <span>{label}</span>
       )}
     </div>
-  );
+  )
 }

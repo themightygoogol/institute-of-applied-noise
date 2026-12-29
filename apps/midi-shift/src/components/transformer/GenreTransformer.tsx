@@ -1,20 +1,20 @@
-import type { ReactNode } from "react";
-import { themeVariables, type GenreTheme } from "./themes/genreThemes";
-import "./GenreTransformer.css";
-import type { DockPhase } from "./docking";
-import VinylBackground from "./VinylBackground";
+import type { ReactNode } from 'react'
+import { themeVariables, type GenreTheme } from './themes/genreThemes'
+import './GenreTransformer.css'
+import type { DockPhase } from './docking'
+import VinylBackground from './VinylBackground'
 
 interface GenreTransformerProps {
-  theme: GenreTheme;
-  state: string;
-  dockPhase?: DockPhase;
-  children: ReactNode;
+  theme: GenreTheme
+  state: string
+  dockPhase?: DockPhase
+  children: ReactNode
 }
 
 export default function GenreTransformer({
   theme,
   state,
-  dockPhase = "idle",
+  dockPhase = 'idle',
   children,
 }: GenreTransformerProps) {
   return (
@@ -28,5 +28,5 @@ export default function GenreTransformer({
       </div>
       {children}
     </main>
-  );
+  )
 }

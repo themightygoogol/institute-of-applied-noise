@@ -46,7 +46,7 @@
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 .vinyl-background-label::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 48%;
   border-radius: 50%;

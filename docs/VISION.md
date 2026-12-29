@@ -8,13 +8,13 @@ The Institute and Department names describe how the initiative organizes its wor
 
 The Department of Music is IAN’s research division. Its work should be reproducible, scientifically rigorous and useful to artists wherever possible.
 
-| Research areas | Questions to investigate |
-| --- | --- |
-| Computational musicology and music information retrieval | How reliably can software identify a bass part across different arrangements? |
-| Music cognition and perception | When do listeners hear a change in tonal center? |
-| Network science and information theory | Which relationships between musical events help describe repetition and surprise? |
-| Machine learning and digital signal processing | When does a learned method improve on an interpretable baseline enough to justify its cost? |
-| Human-computer interaction and creative workflow optimization | Where do musicians lose time or context while editing a phrase? |
+| Research areas                                                | Questions to investigate                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Computational musicology and music information retrieval      | How reliably can software identify a bass part across different arrangements?               |
+| Music cognition and perception                                | When do listeners hear a change in tonal center?                                            |
+| Network science and information theory                        | Which relationships between musical events help describe repetition and surprise?           |
+| Machine learning and digital signal processing                | When does a learned method improve on an interpretable baseline enough to justify its cost? |
+| Human-computer interaction and creative workflow optimization | Where do musicians lose time or context while editing a phrase?                             |
 
 A useful research result might be an interactive comparison, a documented limitation or a tool that helps an artist make a decision. Publish the conditions under which a result holds. Follow the [evidence standards](PRINCIPLES.md#research-and-evidence) when describing it.
 

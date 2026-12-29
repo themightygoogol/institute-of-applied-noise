@@ -1,7 +1,7 @@
-import "./DrillInstructionHologram.css";
+import './DrillInstructionHologram.css'
 
 interface DrillInstructionHologramProps {
-  visible: boolean;
+  visible: boolean
 }
 
 export default function DrillInstructionHologram({
@@ -11,8 +11,8 @@ export default function DrillInstructionHologram({
     <div
       className={
         visible
-          ? "drill-instruction-hologram visible"
-          : "drill-instruction-hologram"
+          ? 'drill-instruction-hologram visible'
+          : 'drill-instruction-hologram'
       }
       aria-hidden={!visible}
     >
@@ -25,5 +25,5 @@ export default function DrillInstructionHologram({
         <p>Drag a file from the library on the left.</p>
       </div>
     </div>
-  );
+  )
 }
