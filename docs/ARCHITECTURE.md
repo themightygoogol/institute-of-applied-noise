@@ -2,7 +2,9 @@
 
 ## Existing system at baseline `098813c3631e83990839949083db9a8b1e81f369`
 
-At this baseline snapshot, MIDI Shift lived in `frontend/`. The original unrelated Git roots were later consolidated into linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original history is preserved in an external Git bundle backup. Current application and package boundaries are described below.
+At the original `genre-changer-v1` baseline, MIDI Shift lived in `frontend/`. The original unrelated Git roots were later consolidated into linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original history is preserved in an external Git bundle backup.
+
+MIDI Shift now lives at [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It runs in the browser. The repository also contains the INTENT application at [apps/intent](../apps/intent/) and the shared `@ian/music-core` package. There is no backend or research environment. npm workspaces are configured at the repository root.
 
 | Responsibility           | Current implementation                                                                                                                                                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,17 +30,21 @@ Public assets use root-relative paths. BrowserRouter deep links depend on host f
 
 Hosting settings are external or undocumented. The audit did not verify a live deployment or production build. No automated tests or CI workflow were tracked at the baseline. Four [bundled MIDI samples](../apps/midi-shift/public/samples/) are available for characterization.
 
-## Proposed migration boundaries
+## Package boundaries
 
-The app relocation and npm workspace setup are complete. The package boundaries below remain proposals. Validate deployment settings before changing hosting.
+The app relocation and npm workspace setup are complete. Validate deployment settings before changing hosting.
 
-| Proposed location      | Responsibility                                                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                                     |
-| `packages/music-core/` | Strict TypeScript domain types, analysis, transformations and structured logs. Keep React, DOM and MIDI library dependencies out. Keep instrument colors in the UI. |
-| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core.              |
+| Proposed location      | Responsibility                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                        |
+| `packages/music-core/` | Implemented strict TypeScript musical data types, timing utilities and pure project/track editing. Keep React, DOM and MIDI library dependencies out.  |
+| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core. |
 
-Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Preserve the existing model during extraction. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
+Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
+
+### Music-core validation and snapshots
+
+Music-core model properties and nested arrays are readonly in TypeScript. Pure editing operations require valid project snapshots, validate only operation inputs and local invariants, and structurally share unchanged values. Callers must treat supplied model objects as immutable; readonly types do not freeze runtime objects. External data boundaries must validate incoming data and establish ownership before exposing it as a project. Editing operations do not deep-clone or freeze project data.
 
 ## Longer-term options
 
