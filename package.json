@@ -10,7 +10,18 @@
     "test": "npm run test --workspace=@ian/music-core && npm run test --workspace=@ian/midi-shift",
     "test:watch": "npm run test:watch --workspace=@ian/midi-shift",
     "typecheck": "npm run typecheck --workspace=@ian/music-core",
-    "lint": "npm run lint --workspace=@ian/midi-shift",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "build": "npm run typecheck && npm run build --workspace=@ian/midi-shift"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "prettier": "3.5.3",
+    "typescript-eslint": "^8.59.2"
   }
 }
