@@ -30,6 +30,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Type-check shared music package
+        run: npm run typecheck
+
       - name: Run lint
         run: npm run lint
 

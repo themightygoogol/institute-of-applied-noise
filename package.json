@@ -2,13 +2,15 @@
   "name": "institute-of-applied-noise",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev:midi-shift": "npm run dev --workspace=@ian/midi-shift",
-    "test": "npm run test --workspace=@ian/midi-shift",
+    "test": "npm run test --workspace=@ian/music-core && npm run test --workspace=@ian/midi-shift",
     "test:watch": "npm run test:watch --workspace=@ian/midi-shift",
+    "typecheck": "npm run typecheck --workspace=@ian/music-core",
     "lint": "npm run lint --workspace=@ian/midi-shift",
-    "build": "npm run build --workspace=@ian/midi-shift"
+    "build": "npm run typecheck && npm run build --workspace=@ian/midi-shift"
   }
 }
