@@ -46,6 +46,12 @@ Applications consume package public APIs. Packages never import applications. Sh
 
 Music-core model properties and nested arrays are readonly in TypeScript. Pure project, track and region editing operations require valid project snapshots, validate only operation inputs and local invariants, and structurally share unchanged values. Moving a region changes only its project-relative start tick; note timing remains region-relative. Overlapping regions are allowed. Callers must treat supplied model objects as immutable; readonly types do not freeze runtime objects. External data boundaries must validate incoming data and establish ownership before exposing it as a project. Editing operations do not deep-clone or freeze project data.
 
+### Non-destructive region boundaries
+
+Notes may extend beyond their containing region's duration. A region's start and duration define its visible extent; notes outside that extent remain stored and can become visible again when the region is extended. Current music-core editing preserves note data but does not implement region-aware playback or export.
+
+Intended future playback must play only the portion inside the region and release active notes at the region end, including sustained notes. Intended MIDI export must likewise represent the region-visible portion, clipping note-offs at the boundary without changing the stored notes. Neither behavior is currently implemented.
+
 ## Longer-term options
 
 - **INTENT** could live in `apps/intent/` as a separate React application. Design a project model with stable event identities, clips, beat-relative timing, tempo maps and reversible edits. Use adapters for MIDI Shift data.

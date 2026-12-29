@@ -7,13 +7,19 @@ export {
 } from './timing'
 export {
   addRegion,
+  addNote,
   addTrack,
   createProject,
   moveRegion,
+  moveNote,
+  resizeNote,
+  removeNote,
   removeRegion,
   removeTrack,
   renameRegion,
   renameTrack,
+  updateNotePitch,
+  updateNoteVelocity,
 } from './editing'
 export type { CreateProjectOptions } from './editing'
 export type { MidiRegion, MidiTrack, Note, Project } from './types'

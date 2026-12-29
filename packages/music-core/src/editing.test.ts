@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addNote,
   addRegion,
   addTrack,
   createProject,
+  moveNote,
   moveRegion,
+  removeNote,
   removeRegion,
   removeTrack,
+  resizeNote,
   renameRegion,
   renameTrack,
+  updateNotePitch,
+  updateNoteVelocity,
 } from './editing'
 import type { MidiRegion, MidiTrack, Note, Project } from './types'
 
@@ -31,9 +37,22 @@ const firstTrack: MidiTrack = {
   regions: [sharedRegion],
 }
 const secondTrack: MidiTrack = { id: 'track-2', name: 'Bass', regions: [] }
+const otherNote: Note = {
+  id: 'note-2',
+  pitch: 64,
+  velocity: 0.5,
+  startTick: 360,
+  durationTicks: 120,
+}
 
 function projectWithTracks(...tracks: MidiTrack[]): Project {
   return { ...createProject({ id: 'project-1', name: 'Session' }), tracks }
+}
+
+function projectWithRegionNotes(notes: readonly Note[] = [sharedNote]) {
+  const region: MidiRegion = { ...sharedRegion, notes }
+  const track: MidiTrack = { ...firstTrack, regions: [region] }
+  return { project: projectWithTracks(track, secondTrack), track, region }
 }
 
 describe('createProject', () => {
@@ -463,5 +482,515 @@ describe('moveRegion', () => {
     expect(() => moveRegion(project, firstTrack.id, 'missing', 120)).toThrow(
       RangeError,
     )
+  })
+})
+
+describe('addNote', () => {
+  it('appends a note while sharing all unaffected data', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const nextProject = addNote(project, track.id, region.id, otherNote)
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks).not.toBe(project.tracks)
+    expect(nextProject.tracks[0]).not.toBe(track)
+    expect(nextProject.tracks[0].regions).not.toBe(track.regions)
+    expect(nextProject.tracks[0].regions[0]).not.toBe(region)
+    expect(nextProject.tracks[0].regions[0].notes).toEqual([
+      sharedNote,
+      otherNote,
+    ])
+    expect(nextProject.tracks[0].regions[0].notes[0]).toBe(sharedNote)
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes).toEqual([sharedNote])
+  })
+
+  it('enforces note ID uniqueness within a region', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      addNote(project, track.id, region.id, {
+        ...otherNote,
+        id: sharedNote.id,
+      }),
+    ).toThrow(RangeError)
+    expect(project.tracks[0].regions[0].notes).toEqual([sharedNote])
+  })
+
+  it('allows the same note ID in a different region', () => {
+    const otherRegion: MidiRegion = {
+      ...sharedRegion,
+      id: 'region-2',
+      notes: [],
+    }
+    const track: MidiTrack = {
+      ...firstTrack,
+      regions: [sharedRegion, otherRegion],
+    }
+    const project = projectWithTracks(track)
+    const nextProject = addNote(project, track.id, otherRegion.id, sharedNote)
+
+    expect(nextProject.tracks[0].regions[0]).toBe(sharedRegion)
+    expect(nextProject.tracks[0].regions[1].notes).toEqual([sharedNote])
+  })
+
+  it('rejects missing target IDs and invalid address values', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() => addNote(project, 'missing', region.id, otherNote)).toThrow(
+      RangeError,
+    )
+    expect(() => addNote(project, track.id, 'missing', otherNote)).toThrow(
+      RangeError,
+    )
+    expect(() => addNote(project, ' ', region.id, otherNote)).toThrow(TypeError)
+    expect(() => addNote(project, track.id, ' ', otherNote)).toThrow(TypeError)
+  })
+
+  it('rejects invalid note IDs and musical values', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      addNote(project, track.id, region.id, { ...otherNote, id: ' ' }),
+    ).toThrow(TypeError)
+    for (const note of [
+      { ...otherNote, pitch: -1 },
+      { ...otherNote, pitch: 127.5 },
+      { ...otherNote, pitch: 128 },
+      { ...otherNote, pitch: Number.NaN },
+      { ...otherNote, velocity: -0.01 },
+      { ...otherNote, velocity: 1.01 },
+      { ...otherNote, velocity: Number.NaN },
+      { ...otherNote, velocity: Number.POSITIVE_INFINITY },
+      { ...otherNote, startTick: -1 },
+      { ...otherNote, startTick: 1.5 },
+      { ...otherNote, startTick: Number.MAX_SAFE_INTEGER + 1 },
+      { ...otherNote, durationTicks: 0 },
+      { ...otherNote, durationTicks: -1 },
+      { ...otherNote, durationTicks: 1.5 },
+      { ...otherNote, durationTicks: Number.MAX_SAFE_INTEGER + 1 },
+    ]) {
+      expect(() => addNote(project, track.id, region.id, note)).toThrow(
+        RangeError,
+      )
+    }
+  })
+
+  it('rejects note end tick overflow', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const note: Note = {
+      ...otherNote,
+      startTick: Number.MAX_SAFE_INTEGER,
+      durationTicks: 1,
+    }
+
+    expect(() => addNote(project, track.id, region.id, note)).toThrow(
+      RangeError,
+    )
+  })
+
+  it('allows notes to extend beyond the region duration without changing the region', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const note: Note = { ...otherNote, startTick: 900, durationTicks: 300 }
+    const nextProject = addNote(project, track.id, region.id, note)
+
+    expect(nextProject.tracks[0].regions[0].durationTicks).toBe(
+      region.durationTicks,
+    )
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(note)
+  })
+
+  it('rejects a non-object note', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    // @ts-expect-error Exercise malformed runtime note data.
+    expect(() => addNote(project, track.id, region.id, null)).toThrow(TypeError)
+  })
+})
+
+describe('removeNote', () => {
+  it('removes the requested note and preserves unaffected references', () => {
+    const { project, track, region } = projectWithRegionNotes([
+      sharedNote,
+      otherNote,
+    ])
+    const nextProject = removeNote(project, track.id, region.id, sharedNote.id)
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks[0]).not.toBe(track)
+    expect(nextProject.tracks[0].regions[0]).not.toBe(region)
+    expect(nextProject.tracks[0].regions[0].notes).not.toBe(region.notes)
+    expect(nextProject.tracks[0].regions[0].notes).toEqual([otherNote])
+    expect(nextProject.tracks[0].regions[0].notes[0]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes).toEqual([sharedNote, otherNote])
+  })
+
+  it('rejects missing tracks, regions and notes', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      removeNote(project, 'missing', region.id, sharedNote.id),
+    ).toThrow(RangeError)
+    expect(() =>
+      removeNote(project, track.id, 'missing', sharedNote.id),
+    ).toThrow(RangeError)
+    expect(() => removeNote(project, track.id, region.id, 'missing')).toThrow(
+      RangeError,
+    )
+  })
+
+  it('rejects blank note IDs', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() => removeNote(project, track.id, region.id, ' ')).toThrow(
+      TypeError,
+    )
+  })
+})
+
+describe('moveNote', () => {
+  it('moves a note within its region and preserves unrelated values', () => {
+    const { project, track, region } = projectWithRegionNotes([
+      sharedNote,
+      otherNote,
+    ])
+    const nextProject = moveNote(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      360,
+    )
+    const movedNote = nextProject.tracks[0].regions[0].notes[0]
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks[0]).not.toBe(track)
+    expect(nextProject.tracks[0].regions[0]).not.toBe(region)
+    expect(nextProject.tracks[0].regions[0].notes).not.toBe(region.notes)
+    expect(movedNote).toEqual({ ...sharedNote, startTick: 360 })
+    expect(movedNote).not.toBe(sharedNote)
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes[0]).toBe(sharedNote)
+  })
+
+  it('returns the original project when the start tick is unchanged', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(
+      moveNote(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        sharedNote.startTick,
+      ),
+    ).toBe(project)
+  })
+
+  it.each([
+    -1,
+    1.5,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])('rejects invalid start ticks: %s', (startTick) => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      moveNote(project, track.id, region.id, sharedNote.id, startTick),
+    ).toThrow(RangeError)
+  })
+
+  it('rejects a move whose resulting end tick is unsafe', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      moveNote(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        Number.MAX_SAFE_INTEGER - 100,
+      ),
+    ).toThrow(RangeError)
+  })
+
+  it('accepts a move whose end tick is exactly the maximum safe integer', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const startTick = Number.MAX_SAFE_INTEGER - sharedNote.durationTicks
+    const nextProject = moveNote(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      startTick,
+    )
+
+    expect(
+      nextProject.tracks[0].regions[0].notes[0].startTick +
+        nextProject.tracks[0].regions[0].notes[0].durationTicks,
+    ).toBe(Number.MAX_SAFE_INTEGER)
+  })
+
+  it('allows a moved note to extend past the region duration', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const nextProject = moveNote(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      840,
+    )
+
+    expect(nextProject.tracks[0].regions[0].durationTicks).toBe(
+      region.durationTicks,
+    )
+    expect(nextProject.tracks[0].regions[0].notes[0].startTick).toBe(840)
+  })
+})
+
+describe('resizeNote', () => {
+  it('changes duration while preserving start and unaffected references', () => {
+    const { project, track, region } = projectWithRegionNotes([
+      sharedNote,
+      otherNote,
+    ])
+    const nextProject = resizeNote(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      480,
+    )
+    const resizedNote = nextProject.tracks[0].regions[0].notes[0]
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks[0]).not.toBe(track)
+    expect(nextProject.tracks[0].regions[0]).not.toBe(region)
+    expect(resizedNote).toEqual({ ...sharedNote, durationTicks: 480 })
+    expect(resizedNote).not.toBe(sharedNote)
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes[0]).toBe(sharedNote)
+  })
+
+  it('returns the original project when duration is unchanged', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(
+      resizeNote(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        sharedNote.durationTicks,
+      ),
+    ).toBe(project)
+  })
+
+  it.each([
+    0,
+    -1,
+    1.5,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])('rejects invalid durations: %s', (durationTicks) => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      resizeNote(project, track.id, region.id, sharedNote.id, durationTicks),
+    ).toThrow(RangeError)
+  })
+
+  it('rejects a resize whose resulting end tick is unsafe', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(() =>
+      resizeNote(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        Number.MAX_SAFE_INTEGER,
+      ),
+    ).toThrow(RangeError)
+  })
+
+  it('allows a resized note to extend past the region duration', () => {
+    const { project, track, region } = projectWithRegionNotes()
+    const nextProject = resizeNote(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      1000,
+    )
+
+    expect(nextProject.tracks[0].regions[0].durationTicks).toBe(
+      region.durationTicks,
+    )
+    expect(nextProject.tracks[0].regions[0].notes[0].durationTicks).toBe(1000)
+  })
+})
+
+describe('updateNotePitch', () => {
+  it('updates pitch while preserving other note and project references', () => {
+    const { project, track, region } = projectWithRegionNotes([
+      sharedNote,
+      otherNote,
+    ])
+    const nextProject = updateNotePitch(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      127,
+    )
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks[0].regions[0].notes[0]).toEqual({
+      ...sharedNote,
+      pitch: 127,
+    })
+    expect(nextProject.tracks[0].regions[0].notes[0]).not.toBe(sharedNote)
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes[0]).toBe(sharedNote)
+  })
+
+  it('returns the original project when pitch is unchanged', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(
+      updateNotePitch(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        sharedNote.pitch,
+      ),
+    ).toBe(project)
+  })
+
+  it.each([-1, 127.5, 128, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid pitches: %s',
+    (pitch) => {
+      const { project, track, region } = projectWithRegionNotes()
+
+      expect(() =>
+        updateNotePitch(project, track.id, region.id, sharedNote.id, pitch),
+      ).toThrow(RangeError)
+    },
+  )
+})
+
+describe('updateNoteVelocity', () => {
+  it('updates velocity while preserving other note and project references', () => {
+    const { project, track, region } = projectWithRegionNotes([
+      sharedNote,
+      otherNote,
+    ])
+    const nextProject = updateNoteVelocity(
+      project,
+      track.id,
+      region.id,
+      sharedNote.id,
+      1,
+    )
+
+    expect(nextProject).not.toBe(project)
+    expect(nextProject.tracks[0].regions[0].notes[0]).toEqual({
+      ...sharedNote,
+      velocity: 1,
+    })
+    expect(nextProject.tracks[0].regions[0].notes[0]).not.toBe(sharedNote)
+    expect(nextProject.tracks[0].regions[0].notes[1]).toBe(otherNote)
+    expect(nextProject.tracks[1]).toBe(secondTrack)
+    expect(project.tracks[0].regions[0].notes[0]).toBe(sharedNote)
+  })
+
+  it('returns the original project when velocity is unchanged', () => {
+    const { project, track, region } = projectWithRegionNotes()
+
+    expect(
+      updateNoteVelocity(
+        project,
+        track.id,
+        region.id,
+        sharedNote.id,
+        sharedNote.velocity,
+      ),
+    ).toBe(project)
+  })
+
+  it.each([-0.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid velocities: %s',
+    (velocity) => {
+      const { project, track, region } = projectWithRegionNotes()
+
+      expect(() =>
+        updateNoteVelocity(
+          project,
+          track.id,
+          region.id,
+          sharedNote.id,
+          velocity,
+        ),
+      ).toThrow(RangeError)
+    },
+  )
+})
+
+describe('note target validation', () => {
+  it.each([
+    (project: Project) =>
+      removeNote(project, 'missing', sharedRegion.id, sharedNote.id),
+    (project: Project) =>
+      removeNote(project, firstTrack.id, 'missing', sharedNote.id),
+    (project: Project) =>
+      removeNote(project, firstTrack.id, sharedRegion.id, 'missing'),
+    (project: Project) =>
+      moveNote(project, 'missing', sharedRegion.id, sharedNote.id, 0),
+    (project: Project) =>
+      moveNote(project, firstTrack.id, 'missing', sharedNote.id, 0),
+    (project: Project) =>
+      moveNote(project, firstTrack.id, sharedRegion.id, 'missing', 0),
+    (project: Project) =>
+      resizeNote(project, 'missing', sharedRegion.id, sharedNote.id, 1),
+    (project: Project) =>
+      resizeNote(project, firstTrack.id, 'missing', sharedNote.id, 1),
+    (project: Project) =>
+      resizeNote(project, firstTrack.id, sharedRegion.id, 'missing', 1),
+    (project: Project) =>
+      updateNotePitch(project, 'missing', sharedRegion.id, sharedNote.id, 60),
+    (project: Project) =>
+      updateNotePitch(project, firstTrack.id, 'missing', sharedNote.id, 60),
+    (project: Project) =>
+      updateNotePitch(project, firstTrack.id, sharedRegion.id, 'missing', 60),
+    (project: Project) =>
+      updateNoteVelocity(
+        project,
+        'missing',
+        sharedRegion.id,
+        sharedNote.id,
+        0.5,
+      ),
+    (project: Project) =>
+      updateNoteVelocity(project, firstTrack.id, 'missing', sharedNote.id, 0.5),
+    (project: Project) =>
+      updateNoteVelocity(
+        project,
+        firstTrack.id,
+        sharedRegion.id,
+        'missing',
+        0.5,
+      ),
+  ])('rejects missing targets', (operation) => {
+    const project = projectWithTracks(firstTrack)
+
+    expect(() => operation(project)).toThrow(RangeError)
   })
 })

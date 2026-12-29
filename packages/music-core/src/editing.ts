@@ -65,23 +65,33 @@ function validateDuration(value: number, name: string): void {
   }
 }
 
+function validatePitch(pitch: number): void {
+  if (!Number.isSafeInteger(pitch) || pitch < 0 || pitch > 127) {
+    throw new RangeError('Note pitch must be an integer from 0 through 127.')
+  }
+}
+
+function validateVelocity(velocity: number): void {
+  if (!Number.isFinite(velocity) || velocity < 0 || velocity > 1) {
+    throw new RangeError(
+      'Note velocity must be a finite number from 0 through 1.',
+    )
+  }
+}
+
+function validateNoteEnd(startTick: number, durationTicks: number): void {
+  if (!Number.isSafeInteger(startTick + durationTicks)) {
+    throw new RangeError('Note end tick must be a safe integer.')
+  }
+}
+
 function validateNote(note: Note): void {
   if (typeof note !== 'object' || note === null) {
     throw new TypeError('Note must be an object.')
   }
   validateText(note.id, 'Note ID')
-  if (!Number.isSafeInteger(note.pitch) || note.pitch < 0 || note.pitch > 127) {
-    throw new RangeError('Note pitch must be an integer from 0 through 127.')
-  }
-  if (
-    !Number.isFinite(note.velocity) ||
-    note.velocity < 0 ||
-    note.velocity > 1
-  ) {
-    throw new RangeError(
-      'Note velocity must be a finite number from 0 through 1.',
-    )
-  }
+  validatePitch(note.pitch)
+  validateVelocity(note.velocity)
   validateTick(note.startTick, 'Note start tick')
   validateDuration(note.durationTicks, 'Note duration')
 }
@@ -120,6 +130,44 @@ function findRegionIndex(track: MidiTrack, regionId: string): number {
     throw new RangeError(`Region ID "${regionId}" does not exist.`)
   }
   return regionIndex
+}
+
+function findNoteIndex(region: MidiRegion, noteId: string): number {
+  validateText(noteId, 'Note ID')
+  const noteIndex = region.notes.findIndex((note) => note.id === noteId)
+  if (noteIndex === -1) {
+    throw new RangeError(`Note ID "${noteId}" does not exist.`)
+  }
+  return noteIndex
+}
+
+function replaceNote(
+  project: Project,
+  trackIndex: number,
+  regionIndex: number,
+  noteIndex: number,
+  replacement: Note,
+): Project {
+  return {
+    ...project,
+    tracks: project.tracks.map((track, currentTrackIndex) =>
+      currentTrackIndex === trackIndex
+        ? {
+            ...track,
+            regions: track.regions.map((region, currentRegionIndex) =>
+              currentRegionIndex === regionIndex
+                ? {
+                    ...region,
+                    notes: region.notes.map((note, currentNoteIndex) =>
+                      currentNoteIndex === noteIndex ? replacement : note,
+                    ),
+                  }
+                : region,
+            ),
+          }
+        : track,
+    ),
+  }
 }
 
 /** Create an empty project with caller-supplied identity and default session settings. */
@@ -310,4 +358,180 @@ export function moveRegion(
         : existingTrack,
     ),
   }
+}
+
+/** Add a validated note to a region; note IDs must be unique within that region. */
+export function addNote(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  note: Note,
+): Project {
+  validateNote(note)
+  validateNoteEnd(note.startTick, note.durationTicks)
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  if (region.notes.some((existingNote) => existingNote.id === note.id)) {
+    throw new RangeError(`Note ID "${note.id}" already exists in region.`)
+  }
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, currentTrackIndex) =>
+      currentTrackIndex === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.map(
+              (existingRegion, currentRegionIndex) =>
+                currentRegionIndex === regionIndex
+                  ? {
+                      ...existingRegion,
+                      notes: [...existingRegion.notes, note],
+                    }
+                  : existingRegion,
+            ),
+          }
+        : existingTrack,
+    ),
+  }
+}
+
+/** Remove a note from the addressed region. */
+export function removeNote(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  noteId: string,
+): Project {
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  const noteIndex = findNoteIndex(region, noteId)
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, currentTrackIndex) =>
+      currentTrackIndex === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.map(
+              (existingRegion, currentRegionIndex) =>
+                currentRegionIndex === regionIndex
+                  ? {
+                      ...existingRegion,
+                      notes: existingRegion.notes.filter(
+                        (_, currentNoteIndex) => currentNoteIndex !== noteIndex,
+                      ),
+                    }
+                  : existingRegion,
+            ),
+          }
+        : existingTrack,
+    ),
+  }
+}
+
+/** Move a note by changing its region-relative start tick. */
+export function moveNote(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  noteId: string,
+  startTick: number,
+): Project {
+  validateTick(startTick, 'Note start tick')
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  const noteIndex = findNoteIndex(region, noteId)
+  const note = region.notes[noteIndex]
+  if (note.startTick === startTick) {
+    return project
+  }
+  validateNoteEnd(startTick, note.durationTicks)
+
+  return replaceNote(project, trackIndex, regionIndex, noteIndex, {
+    ...note,
+    startTick,
+  })
+}
+
+/** Resize a note's duration without changing its region or note start tick. */
+export function resizeNote(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  noteId: string,
+  durationTicks: number,
+): Project {
+  validateDuration(durationTicks, 'Note duration')
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  const noteIndex = findNoteIndex(region, noteId)
+  const note = region.notes[noteIndex]
+  if (note.durationTicks === durationTicks) {
+    return project
+  }
+  validateNoteEnd(note.startTick, durationTicks)
+
+  return replaceNote(project, trackIndex, regionIndex, noteIndex, {
+    ...note,
+    durationTicks,
+  })
+}
+
+/** Change a note's MIDI pitch. */
+export function updateNotePitch(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  noteId: string,
+  pitch: number,
+): Project {
+  validatePitch(pitch)
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  const noteIndex = findNoteIndex(region, noteId)
+  const note = region.notes[noteIndex]
+  if (note.pitch === pitch) {
+    return project
+  }
+
+  return replaceNote(project, trackIndex, regionIndex, noteIndex, {
+    ...note,
+    pitch,
+  })
+}
+
+/** Change a note's normalized MIDI velocity. */
+export function updateNoteVelocity(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  noteId: string,
+  velocity: number,
+): Project {
+  validateVelocity(velocity)
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  const noteIndex = findNoteIndex(region, noteId)
+  const note = region.notes[noteIndex]
+  if (note.velocity === velocity) {
+    return project
+  }
+
+  return replaceNote(project, trackIndex, regionIndex, noteIndex, {
+    ...note,
+    velocity,
+  })
 }
