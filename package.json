@@ -8,7 +8,7 @@
   "scripts": {
     "dev:midi-shift": "npm run dev --workspace=@ian/midi-shift",
     "dev:intent": "npm run dev --workspace=@ian/intent",
-    "test": "npm run test --workspace=@ian/music-core && npm run test --workspace=@ian/midi-shift",
+    "test": "npm run test --workspace=@ian/music-core && npm run test --workspace=@ian/midi-shift && npm run test --workspace=@ian/intent",
     "test:watch": "npm run test:watch --workspace=@ian/midi-shift",
     "typecheck": "npm run typecheck --workspace=@ian/music-core && npm run typecheck --workspace=@ian/intent",
     "lint": "eslint .",

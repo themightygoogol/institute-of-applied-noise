@@ -52,6 +52,20 @@ Notes may extend beyond their containing region's duration. A region's start and
 
 Intended future playback must play only the portion inside the region and release active notes at the region end, including sustained notes. Intended MIDI export must likewise represent the region-visible portion, clipping note-offs at the boundary without changing the stored notes. Neither behavior is currently implemented.
 
+### Project state management
+
+INTENT uses a synchronous, framework-independent project store that manages immutable project snapshots and exposes a subscription-based interface.
+
+The store delegates musical editing to music-core and notifies subscribers only when the project reference changes. Failed editing operations leave the current snapshot unchanged.
+
+Subscriber failures are isolated and reported through an injectable error handler. A failing subscriber does not invalidate a committed state transition or prevent subsequent subscribers from being notified under normal error-reporting conditions.
+
+Reentrant updates are explicitly prohibited during operation execution and subscriber notification. This maintains predictable state transitions and notification ordering while simplifying future undo/redo integration.
+
+Queued updates were considered but would complicate the synchronous return contract. Unrestricted reentrant updates were rejected because of inconsistent snapshot observation and potential recursive update cycles.
+
+Subscribers observe project changes rather than synchronously initiate additional edits.
+
 ## Longer-term options
 
 - **INTENT** could live in `apps/intent/` as a separate React application. Design a project model with stable event identities, clips, beat-relative timing, tempo maps and reversible edits. Use adapters for MIDI Shift data.
@@ -60,4 +74,4 @@ Intended future playback must play only the portion inside the region and releas
 - **Department of Music** experiments could use Python under `research/department-of-music/` with a locked environment, scripts, notebooks and permitted fixtures. Compare implementations through versioned data and documented tolerances.
 - **ASP.NET Core** could support optional services such as project synchronization under `services/ian-api/` if required. Use explicit API contracts and NuGet. Keep Python and .NET dependency management separate from npm.
 
-See the [roadmap](ROADMAP.md) for the checks that govern each transition.
+See the [roadmap](ROADMAP.md) for the checks that govern each transition.\
