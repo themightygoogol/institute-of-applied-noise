@@ -1,23 +1,23 @@
-import { genreDeckPalette } from "../components/home/genreDeckPalette";
-import "./ComingSoonTheme.css";
-import { useEffect } from "react";
-import GenreTransformer from "../components/transformer/GenreTransformer";
-import { genreThemes } from "../components/transformer/themes/genreThemes";
-import MidiMachine from "../components/MidiMachine";
-import FitPanel from "../components/transformer/FitPanel";
-import "./ComingSoonPage.css";
+import { genreDeckPalette } from '../components/home/genreDeckPalette'
+import './ComingSoonTheme.css'
+import { useEffect } from 'react'
+import GenreTransformer from '../components/transformer/GenreTransformer'
+import { genreThemes } from '../components/transformer/themes/genreThemes'
+import MidiMachine from '../components/MidiMachine'
+import FitPanel from '../components/transformer/FitPanel'
+import './ComingSoonPage.css'
 
-const idleAction = () => {};
+const idleAction = () => {}
 
 export default function ComingSoonPage({ genre }: { genre: string }) {
-  const id = genre.toLowerCase().replace(/[^a-z]/g, "");
+  const id = genre.toLowerCase().replace(/[^a-z]/g, '')
   const baseTheme =
-    id === "metal"
+    id === 'metal'
       ? genreThemes.metal
-      : id === "house"
+      : id === 'house'
         ? genreThemes.house
-        : genreThemes.lofi;
-  const colour = genreDeckPalette[id];
+        : genreThemes.lofi
+  const colour = genreDeckPalette[id]
   const theme = colour
     ? {
         ...baseTheme,
@@ -26,14 +26,14 @@ export default function ComingSoonPage({ genre }: { genre: string }) {
         deep: colour.color,
         rgb: colour.rgb,
       }
-    : baseTheme;
+    : baseTheme
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
+      document.body.style.overflow = previous
+    }
+  }, [])
   return (
     <GenreTransformer theme={theme} state="idle" dockPhase="idle">
       <section
@@ -77,5 +77,5 @@ export default function ComingSoonPage({ genre }: { genre: string }) {
         </div>
       </section>
     </GenreTransformer>
-  );
+  )
 }

@@ -1,16 +1,16 @@
-import HardwareScrews from "../HardwareScrews";
-import "./PlaybackPanel.css";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { MidiTrackInfo } from "../../music/types";
-import DawTrackView from "./DawTrackView";
+import HardwareScrews from '../HardwareScrews'
+import './PlaybackPanel.css'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { MidiTrackInfo } from '../../music/types'
+import DawTrackView from './DawTrackView'
 
 interface PlaybackPanelProps {
-  originalTracks: MidiTrackInfo[];
-  transformedTracks: MidiTrackInfo[];
-  transformationComplete: boolean;
+  originalTracks: MidiTrackInfo[]
+  transformedTracks: MidiTrackInfo[]
+  transformationComplete: boolean
 }
 
-type PlaybackVersion = "original" | "drill";
+type PlaybackVersion = 'original' | 'drill'
 
 function getDuration(tracks: MidiTrackInfo[]) {
   return Math.max(
@@ -18,29 +18,26 @@ function getDuration(tracks: MidiTrackInfo[]) {
     ...tracks.flatMap((track) =>
       track.notes.map((note) => note.time + note.duration),
     ),
-  );
+  )
 }
 
 function midiToFrequency(midi: number) {
-  return 440 * 2 ** ((midi - 69) / 12);
+  return 440 * 2 ** ((midi - 69) / 12)
 }
 
 function oscillatorTypeForTrack(track: MidiTrackInfo): OscillatorType {
-  const family = track.instrumentFamily.toLowerCase();
+  const family = track.instrumentFamily.toLowerCase()
 
-  if (family.includes("bass")) return "sine";
-  if (family.includes("guitar")) return "sawtooth";
-  if (family.includes("strings")) return "sawtooth";
-  if (family.includes("piano") || family.includes("keyboard"))
-    return "triangle";
+  if (family.includes('bass')) return 'sine'
+  if (family.includes('guitar')) return 'sawtooth'
+  if (family.includes('strings')) return 'sawtooth'
+  if (family.includes('piano') || family.includes('keyboard')) return 'triangle'
 
-  return "triangle";
+  return 'triangle'
 }
 
 function isDrumTrack(track: MidiTrackInfo) {
-  return (
-    track.channel === 9 || track.instrumentFamily.toLowerCase() === "drums"
-  );
+  return track.channel === 9 || track.instrumentFamily.toLowerCase() === 'drums'
 }
 
 export default function PlaybackPanel({
@@ -48,99 +45,99 @@ export default function PlaybackPanel({
   transformedTracks,
   transformationComplete,
 }: PlaybackPanelProps) {
-  const [version, setVersion] = useState<PlaybackVersion>("original");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [volume, setVolume] = useState(0.42);
+  const [version, setVersion] = useState<PlaybackVersion>('original')
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [volume, setVolume] = useState(0.42)
 
-  const contextRef = useRef<AudioContext | null>(null);
-  const masterGainRef = useRef<GainNode | null>(null);
-  const nodesRef = useRef<AudioScheduledSourceNode[]>([]);
-  const progressTimerRef = useRef<number | null>(null);
-  const playbackStartRef = useRef(0);
+  const contextRef = useRef<AudioContext | null>(null)
+  const masterGainRef = useRef<GainNode | null>(null)
+  const nodesRef = useRef<AudioScheduledSourceNode[]>([])
+  const progressTimerRef = useRef<number | null>(null)
+  const playbackStartRef = useRef(0)
 
   const tracks =
-    version === "drill" && transformationComplete
+    version === 'drill' && transformationComplete
       ? transformedTracks
-      : originalTracks;
+      : originalTracks
 
-  const duration = useMemo(() => getDuration(tracks), [tracks]);
+  const duration = useMemo(() => getDuration(tracks), [tracks])
 
   useEffect(() => {
     return () => {
       if (progressTimerRef.current !== null) {
-        window.clearInterval(progressTimerRef.current);
+        window.clearInterval(progressTimerRef.current)
       }
 
       for (const node of nodesRef.current) {
         try {
-          node.stop();
+          node.stop()
         } catch {
-          console.log('Failed to stop node', node);
+          console.log('Failed to stop node', node)
         }
       }
 
-      void contextRef.current?.close();
-    };
-  }, []);
+      void contextRef.current?.close()
+    }
+  }, [])
 
   function clearScheduledAudio() {
     if (progressTimerRef.current !== null) {
-      window.clearInterval(progressTimerRef.current);
-      progressTimerRef.current = null;
+      window.clearInterval(progressTimerRef.current)
+      progressTimerRef.current = null
     }
 
     for (const node of nodesRef.current) {
       try {
-        node.stop();
+        node.stop()
       } catch {
-        console.log('Failed to stop node', node);
+        console.log('Failed to stop node', node)
       }
     }
 
-    nodesRef.current = [];
-    masterGainRef.current = null;
+    nodesRef.current = []
+    masterGainRef.current = null
 
     if (contextRef.current) {
-      void contextRef.current.close();
-      contextRef.current = null;
+      void contextRef.current.close()
+      contextRef.current = null
     }
   }
 
   function stopPlayback() {
-    clearScheduledAudio();
-    setIsPlaying(false);
-    setProgress(0);
+    clearScheduledAudio()
+    setIsPlaying(false)
+    setProgress(0)
   }
 
   function schedulePitchedNote(
     context: AudioContext,
     destination: AudioNode,
     track: MidiTrackInfo,
-    note: MidiTrackInfo["notes"][number],
+    note: MidiTrackInfo['notes'][number],
     startAt: number,
   ) {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
 
-    oscillator.type = oscillatorTypeForTrack(track);
-    oscillator.frequency.setValueAtTime(midiToFrequency(note.midi), startAt);
+    oscillator.type = oscillatorTypeForTrack(track)
+    oscillator.frequency.setValueAtTime(midiToFrequency(note.midi), startAt)
 
-    const level = Math.max(0.012, note.velocity * 0.055);
-    const endAt = startAt + Math.max(note.duration, 0.04);
+    const level = Math.max(0.012, note.velocity * 0.055)
+    const endAt = startAt + Math.max(note.duration, 0.04)
 
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.linearRampToValueAtTime(level, startAt + 0.008);
-    gain.gain.setValueAtTime(level, Math.max(startAt + 0.009, endAt - 0.035));
-    gain.gain.exponentialRampToValueAtTime(0.0001, endAt);
+    gain.gain.setValueAtTime(0.0001, startAt)
+    gain.gain.linearRampToValueAtTime(level, startAt + 0.008)
+    gain.gain.setValueAtTime(level, Math.max(startAt + 0.009, endAt - 0.035))
+    gain.gain.exponentialRampToValueAtTime(0.0001, endAt)
 
-    oscillator.connect(gain);
-    gain.connect(destination);
+    oscillator.connect(gain)
+    gain.connect(destination)
 
-    oscillator.start(startAt);
-    oscillator.stop(endAt + 0.02);
+    oscillator.start(startAt)
+    oscillator.stop(endAt + 0.02)
 
-    nodesRef.current.push(oscillator);
+    nodesRef.current.push(oscillator)
   }
 
   function scheduleNoiseHit(
@@ -151,121 +148,121 @@ export default function PlaybackPanel({
     startAt: number,
   ) {
     if (midi === 35 || midi === 36) {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
 
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(115, startAt);
-      oscillator.frequency.exponentialRampToValueAtTime(48, startAt + 0.12);
+      oscillator.type = 'sine'
+      oscillator.frequency.setValueAtTime(115, startAt)
+      oscillator.frequency.exponentialRampToValueAtTime(48, startAt + 0.12)
 
-      gain.gain.setValueAtTime(Math.max(0.025, velocity * 0.12), startAt);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.18);
+      gain.gain.setValueAtTime(Math.max(0.025, velocity * 0.12), startAt)
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.18)
 
-      oscillator.connect(gain);
-      gain.connect(destination);
+      oscillator.connect(gain)
+      gain.connect(destination)
 
-      oscillator.start(startAt);
-      oscillator.stop(startAt + 0.2);
-      nodesRef.current.push(oscillator);
-      return;
+      oscillator.start(startAt)
+      oscillator.stop(startAt + 0.2)
+      nodesRef.current.push(oscillator)
+      return
     }
 
-    const length = Math.floor(context.sampleRate * 0.16);
-    const buffer = context.createBuffer(1, length, context.sampleRate);
-    const data = buffer.getChannelData(0);
+    const length = Math.floor(context.sampleRate * 0.16)
+    const buffer = context.createBuffer(1, length, context.sampleRate)
+    const data = buffer.getChannelData(0)
 
     for (let index = 0; index < data.length; index += 1) {
-      data[index] = Math.random() * 2 - 1;
+      data[index] = Math.random() * 2 - 1
     }
 
-    const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    const gain = context.createGain();
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const gain = context.createGain()
 
-    source.buffer = buffer;
+    source.buffer = buffer
 
-    const isHat = midi === 42 || midi === 44 || midi === 46;
-    filter.type = isHat ? "highpass" : "bandpass";
-    filter.frequency.value = isHat ? 6500 : 1800;
-    filter.Q.value = isHat ? 0.8 : 1.2;
+    const isHat = midi === 42 || midi === 44 || midi === 46
+    filter.type = isHat ? 'highpass' : 'bandpass'
+    filter.frequency.value = isHat ? 6500 : 1800
+    filter.Q.value = isHat ? 0.8 : 1.2
 
-    const hitDuration = isHat ? 0.055 : 0.13;
-    gain.gain.setValueAtTime(Math.max(0.01, velocity * 0.08), startAt);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + hitDuration);
+    const hitDuration = isHat ? 0.055 : 0.13
+    gain.gain.setValueAtTime(Math.max(0.01, velocity * 0.08), startAt)
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + hitDuration)
 
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(destination);
+    source.connect(filter)
+    filter.connect(gain)
+    gain.connect(destination)
 
-    source.start(startAt);
-    source.stop(startAt + hitDuration + 0.02);
-    nodesRef.current.push(source);
+    source.start(startAt)
+    source.stop(startAt + hitDuration + 0.02)
+    nodesRef.current.push(source)
   }
 
   function play() {
-    if (tracks.length === 0 || duration <= 0) return;
+    if (tracks.length === 0 || duration <= 0) return
 
-    clearScheduledAudio();
+    clearScheduledAudio()
 
-    const AudioContextClass = window.AudioContext;
-    const context = new AudioContextClass();
-    const master = context.createGain();
+    const AudioContextClass = window.AudioContext
+    const context = new AudioContextClass()
+    const master = context.createGain()
 
-    contextRef.current = context;
-    masterGainRef.current = master;
+    contextRef.current = context
+    masterGainRef.current = master
 
-    master.gain.value = volume;
-    master.connect(context.destination);
+    master.gain.value = volume
+    master.connect(context.destination)
 
-    const startOffset = 0.08;
-    const timelineStart = context.currentTime + startOffset;
+    const startOffset = 0.08
+    const timelineStart = context.currentTime + startOffset
 
     for (const track of tracks) {
       for (const note of track.notes) {
-        const startAt = timelineStart + note.time;
+        const startAt = timelineStart + note.time
 
         if (isDrumTrack(track)) {
-          scheduleNoiseHit(context, master, note.midi, note.velocity, startAt);
+          scheduleNoiseHit(context, master, note.midi, note.velocity, startAt)
         } else {
-          schedulePitchedNote(context, master, track, note, startAt);
+          schedulePitchedNote(context, master, track, note, startAt)
         }
       }
     }
 
-    playbackStartRef.current = performance.now() + startOffset * 1000;
-    setProgress(0);
-    setIsPlaying(true);
+    playbackStartRef.current = performance.now() + startOffset * 1000
+    setProgress(0)
+    setIsPlaying(true)
 
     progressTimerRef.current = window.setInterval(() => {
       const elapsed = Math.max(
         0,
         (performance.now() - playbackStartRef.current) / 1000,
-      );
+      )
 
-      const nextProgress = Math.min(1, elapsed / duration);
-      setProgress(nextProgress);
+      const nextProgress = Math.min(1, elapsed / duration)
+      setProgress(nextProgress)
 
       if (nextProgress >= 1) {
-        clearScheduledAudio();
-        setIsPlaying(false);
-        setProgress(0);
+        clearScheduledAudio()
+        setIsPlaying(false)
+        setProgress(0)
       }
-    }, 50);
+    }, 50)
   }
 
   function switchVersion(nextVersion: PlaybackVersion) {
-    stopPlayback();
-    setVersion(nextVersion);
+    stopPlayback()
+    setVersion(nextVersion)
   }
 
   function handleVolumeChange(nextVolume: number) {
-    setVolume(nextVolume);
+    setVolume(nextVolume)
 
     if (masterGainRef.current && contextRef.current) {
       masterGainRef.current.gain.setValueAtTime(
         nextVolume,
         contextRef.current.currentTime,
-      );
+      )
     }
   }
 
@@ -281,17 +278,17 @@ export default function PlaybackPanel({
         <div className="segment-control">
           <button
             type="button"
-            className={version === "original" ? "active" : ""}
-            onClick={() => switchVersion("original")}
+            className={version === 'original' ? 'active' : ''}
+            onClick={() => switchVersion('original')}
           >
             Original
           </button>
 
           <button
             type="button"
-            className={version === "drill" ? "active" : ""}
+            className={version === 'drill' ? 'active' : ''}
             disabled={!transformationComplete}
-            onClick={() => switchVersion("drill")}
+            onClick={() => switchVersion('drill')}
           >
             Drill
           </button>
@@ -309,7 +306,7 @@ export default function PlaybackPanel({
           disabled={tracks.length === 0}
         >
           <i />
-          {isPlaying ? "STOP" : "PLAY"}
+          {isPlaying ? 'STOP' : 'PLAY'}
         </button>
 
         <div className="playback-position" aria-label="Playback position">
@@ -338,5 +335,5 @@ export default function PlaybackPanel({
         MIDI note and pitch-bend data for your DAW.
       </p>
     </div>
-  );
+  )
 }

@@ -4,5 +4,5 @@ export {
   secondsToTicks,
   ticksToBeats,
   ticksToSeconds,
-} from "./timing";
-export type { MidiRegion, MidiTrack, Note, Project } from "./types";
+} from './timing'
+export type { MidiRegion, MidiTrack, Note, Project } from './types'

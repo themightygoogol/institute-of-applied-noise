@@ -1,12 +1,12 @@
-import "./styles/HardwareScrews.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import './styles/HardwareScrews.css'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 
-import HomePage from "./pages/HomePage";
-import DrillPage from "./pages/DrillPage";
-import ComingSoonPage from "./pages/ComingSoonPage";
+import HomePage from './pages/HomePage'
+import DrillPage from './pages/DrillPage'
+import ComingSoonPage from './pages/ComingSoonPage'
 
-import "./App.css";
-import HomeLink from "./components/HomeLink";
+import './App.css'
+import HomeLink from './components/HomeLink'
 
 function App() {
   return (
@@ -33,7 +33,7 @@ function App() {
         />
       </Routes>
     </BrowserRouter>
-  );
+  )
 }
 
-export default App;
+export default App

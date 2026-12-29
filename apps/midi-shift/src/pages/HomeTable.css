@@ -7,7 +7,7 @@
       rgba(2, 4, 8, 0.58) 100%
     ),
     linear-gradient(rgba(4, 7, 12, 0.35), rgba(4, 7, 12, 0.35)),
-    url("../assets/home-dark-walnut.png");
+    url('../assets/home-dark-walnut.png');
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;

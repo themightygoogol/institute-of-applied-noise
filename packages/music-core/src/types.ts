@@ -7,43 +7,43 @@
  * Velocity is a normalized number from 0 (silent) to 1 (maximum).
  */
 export interface Note {
-  id: string;
+  id: string
   /** MIDI key number, integer in [0, 127]. */
-  pitch: number;
+  pitch: number
   /** Normalized MIDI velocity in [0, 1]. */
-  velocity: number;
+  velocity: number
   /** Start position in integer ticks relative to the containing region. */
-  startTick: number;
+  startTick: number
   /** Duration in integer ticks, greater than zero. */
-  durationTicks: number;
+  durationTicks: number
 }
 
 /** A MIDI region positioned on the project timeline. */
 export interface MidiRegion {
-  id: string;
-  name: string;
+  id: string
+  name: string
   /** Start position in integer ticks relative to the project timeline. */
-  startTick: number;
+  startTick: number
   /** Duration in integer ticks, greater than zero. */
-  durationTicks: number;
-  notes: Note[];
+  durationTicks: number
+  notes: Note[]
 }
 
 export interface MidiTrack {
-  id: string;
-  name: string;
-  regions: MidiRegion[];
+  id: string
+  name: string
+  regions: MidiRegion[]
 }
 
 export interface Project {
-  id: string;
-  name: string;
+  id: string
+  name: string
   /** Constant tempo in beats per minute, greater than zero. */
-  bpm: number;
+  bpm: number
   /** Meter numerator and power-of-two denominator, both positive integers. */
   timeSignature: {
-    numerator: number;
-    denominator: number;
-  };
-  tracks: MidiTrack[];
+    numerator: number
+    denominator: number
+  }
+  tracks: MidiTrack[]
 }

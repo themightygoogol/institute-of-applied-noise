@@ -4,7 +4,7 @@
     radial-gradient(ellipse at 50% 0, #2b253929, transparent 65%), #080a10;
 }
 .home-page.home-page::before {
-  content: "";
+  content: '';
   position: absolute;
   z-index: 0;
   pointer-events: none;
@@ -16,7 +16,7 @@
   box-shadow: 0 -12px 70px #080a1066;
 }
 .home-page.home-page::after {
-  content: "";
+  content: '';
   position: absolute;
   bottom: 0;
   left: 0;
@@ -121,7 +121,7 @@
   box-shadow: inset 0 0 26px #0008;
 }
 .deck-screen-display::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -427,7 +427,7 @@
   isolation: isolate;
 }
 .unified-genre-deck::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -502,7 +502,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(100px, 0.8fr) minmax(0, 1fr) auto;
-  grid-template-areas: "heading artwork" "summary artwork" "profile profile" "source source";
+  grid-template-areas: 'heading artwork' 'summary artwork' 'profile profile' 'source source';
   gap: 16px 20px;
 }
 .unified-genre-deck .terminal-genre-heading {
@@ -824,18 +824,18 @@
   }
 }
 
-.venue-screen-slot[data-genre="drill"] .terminal-summary img {
+.venue-screen-slot[data-genre='drill'] .terminal-summary img {
   object-position: center 20%;
 }
 
-.venue-screen-slot[data-genre="metal"] .terminal-summary img {
+.venue-screen-slot[data-genre='metal'] .terminal-summary img {
   object-position: center 35%;
 }
 
-.venue-screen-slot[data-genre="house"] .terminal-summary img {
+.venue-screen-slot[data-genre='house'] .terminal-summary img {
   object-position: center 80%;
 }
 
-.venue-screen-slot[data-genre="lofi"] .terminal-summary img {
+.venue-screen-slot[data-genre='lofi'] .terminal-summary img {
   object-position: center 50%;
 }

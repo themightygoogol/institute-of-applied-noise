@@ -1,4 +1,4 @@
-import "./VinylBackground.css";
+import './VinylBackground.css'
 
 export default function VinylBackground() {
   return (
@@ -7,5 +7,5 @@ export default function VinylBackground() {
         <div className="vinyl-background-label" />
       </div>
     </div>
-  );
+  )
 }
