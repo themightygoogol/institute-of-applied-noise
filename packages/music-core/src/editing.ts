@@ -3,7 +3,7 @@
  * model objects. Validate external data and establish ownership at its ingress
  * boundary; callers must otherwise treat model values as immutable.
  */
-import type { MidiTrack, Project } from './types'
+import type { MidiRegion, MidiTrack, Note, Project } from './types'
 export interface CreateProjectOptions {
   readonly id: string
   readonly name: string
@@ -51,6 +51,75 @@ function validateTrack(track: MidiTrack): void {
   if (!Array.isArray(track.regions)) {
     throw new TypeError('Track regions must be an array.')
   }
+}
+
+function validateTick(value: number, name: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${name} must be a non-negative safe integer.`)
+  }
+}
+
+function validateDuration(value: number, name: string): void {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new RangeError(`${name} must be a positive safe integer.`)
+  }
+}
+
+function validateNote(note: Note): void {
+  if (typeof note !== 'object' || note === null) {
+    throw new TypeError('Note must be an object.')
+  }
+  validateText(note.id, 'Note ID')
+  if (!Number.isSafeInteger(note.pitch) || note.pitch < 0 || note.pitch > 127) {
+    throw new RangeError('Note pitch must be an integer from 0 through 127.')
+  }
+  if (
+    !Number.isFinite(note.velocity) ||
+    note.velocity < 0 ||
+    note.velocity > 1
+  ) {
+    throw new RangeError(
+      'Note velocity must be a finite number from 0 through 1.',
+    )
+  }
+  validateTick(note.startTick, 'Note start tick')
+  validateDuration(note.durationTicks, 'Note duration')
+}
+
+function validateRegion(region: MidiRegion): void {
+  if (typeof region !== 'object' || region === null) {
+    throw new TypeError('Region must be an object.')
+  }
+  validateText(region.id, 'Region ID')
+  validateText(region.name, 'Region name')
+  validateTick(region.startTick, 'Region start tick')
+  validateDuration(region.durationTicks, 'Region duration')
+  if (!Array.isArray(region.notes)) {
+    throw new TypeError('Region notes must be an array.')
+  }
+  for (const note of region.notes) {
+    validateNote(note)
+  }
+}
+
+function findTrackIndex(project: Project, trackId: string): number {
+  validateText(trackId, 'Track ID')
+  const trackIndex = project.tracks.findIndex((track) => track.id === trackId)
+  if (trackIndex === -1) {
+    throw new RangeError(`Track ID "${trackId}" does not exist.`)
+  }
+  return trackIndex
+}
+
+function findRegionIndex(track: MidiTrack, regionId: string): number {
+  validateText(regionId, 'Region ID')
+  const regionIndex = track.regions.findIndex(
+    (region) => region.id === regionId,
+  )
+  if (regionIndex === -1) {
+    throw new RangeError(`Region ID "${regionId}" does not exist.`)
+  }
+  return regionIndex
 }
 
 /** Create an empty project with caller-supplied identity and default session settings. */
@@ -122,6 +191,123 @@ export function renameTrack(
     ...project,
     tracks: project.tracks.map((track, index) =>
       index === trackIndex ? { ...track, name } : track,
+    ),
+  }
+}
+
+/**
+ * Add a validated region to a track. The project and track must already be
+ * valid; region IDs must be unique within the addressed track.
+ */
+export function addRegion(
+  project: Project,
+  trackId: string,
+  region: MidiRegion,
+): Project {
+  validateRegion(region)
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  if (track.regions.some((existingRegion) => existingRegion.id === region.id)) {
+    throw new RangeError(`Region ID "${region.id}" already exists in track.`)
+  }
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, index) =>
+      index === trackIndex
+        ? { ...existingTrack, regions: [...existingTrack.regions, region] }
+        : existingTrack,
+    ),
+  }
+}
+
+/** Remove a region from the addressed track. */
+export function removeRegion(
+  project: Project,
+  trackId: string,
+  regionId: string,
+): Project {
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, index) =>
+      index === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.filter(
+              (_, existingRegionIndex) => existingRegionIndex !== regionIndex,
+            ),
+          }
+        : existingTrack,
+    ),
+  }
+}
+
+/** Rename a region without changing its timeline or note data. */
+export function renameRegion(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  name: string,
+): Project {
+  validateText(name, 'Region name')
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  if (region.name === name) {
+    return project
+  }
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, existingTrackIndex) =>
+      existingTrackIndex === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.map((existingRegion, index) =>
+              index === regionIndex
+                ? { ...existingRegion, name }
+                : existingRegion,
+            ),
+          }
+        : existingTrack,
+    ),
+  }
+}
+
+/** Move a region on the project timeline without changing region-relative notes. */
+export function moveRegion(
+  project: Project,
+  trackId: string,
+  regionId: string,
+  startTick: number,
+): Project {
+  validateTick(startTick, 'Region start tick')
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, regionId)
+  const region = track.regions[regionIndex]
+  if (region.startTick === startTick) {
+    return project
+  }
+
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, existingTrackIndex) =>
+      existingTrackIndex === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.map((existingRegion, index) =>
+              index === regionIndex
+                ? { ...existingRegion, startTick }
+                : existingRegion,
+            ),
+          }
+        : existingTrack,
     ),
   }
 }

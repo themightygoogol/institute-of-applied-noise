@@ -5,6 +5,15 @@ export {
   ticksToBeats,
   ticksToSeconds,
 } from './timing'
-export { addTrack, createProject, removeTrack, renameTrack } from './editing'
+export {
+  addRegion,
+  addTrack,
+  createProject,
+  moveRegion,
+  removeRegion,
+  removeTrack,
+  renameRegion,
+  renameTrack,
+} from './editing'
 export type { CreateProjectOptions } from './editing'
 export type { MidiRegion, MidiTrack, Note, Project } from './types'
