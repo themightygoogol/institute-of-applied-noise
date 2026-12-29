@@ -43,3 +43,30 @@ Exercise affected workflows with bundled samples and report checks run, failures
 - The root package-lock.json is the sole dependency lockfile.
 - The MIDI Shift app is the @ian/midi-shift workspace at apps/midi-shift/.
 - Run installs and scripts from the repository root unless using an explicit --workspace option.
+
+## Runtime Environment
+
+The standardized Node.js version is 22.24.0.
+
+Before installing dependencies, running tests, linting,
+type-checking, or building:
+
+1. Run `node --version`.
+2. If the version does not match `.nvmrc`, activate
+   the correct version using the available version manager.
+3. Verify the active Node version again.
+4. If the required version cannot be activated, report
+   the environment blocker before proceeding.
+
+Do not silently run validation using an unsupported
+Node.js version.
+
+## Code Style and Formatting
+
+- Follow the repository's Prettier configuration and established formatting conventions.
+- Follow the Arrange–Act–Assert testing pattern without unnecessarily separating setup and execution.
+- Group test declarations and operations together, leaving a blank line before assertions.
+- Use additional whitespace to distinguish logical sections in complex tests.
+- Avoid unnecessary intermediate variables and comments.
+- Avoid unrelated formatting changes to existing files.
+- Format newly created and modified source files before completing a task.
