@@ -15,7 +15,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['apps/midi-shift/**/*.{ts,tsx}'],
+    files: ['apps/{midi-shift,intent}/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: {
       globals: globals.browser,
