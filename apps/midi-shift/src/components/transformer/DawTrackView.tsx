@@ -1,12 +1,12 @@
-import { useMemo, type CSSProperties } from "react";
-import type { MidiTrackInfo } from "../../music/types";
-import "./DawTrackView.css";
-import { instrumentColor } from "../../music/analysis/instrumentColors";
+import { useMemo, type CSSProperties } from 'react'
+import type { MidiTrackInfo } from '../../music/types'
+import './DawTrackView.css'
+import { instrumentColor } from '../../music/analysis/instrumentColors'
 
 interface DawTrackViewProps {
-  tracks: MidiTrackInfo[];
-  progress?: number;
-  showPlayhead?: boolean;
+  tracks: MidiTrackInfo[]
+  progress?: number
+  showPlayhead?: boolean
 }
 
 function getDuration(tracks: MidiTrackInfo[]) {
@@ -15,7 +15,7 @@ function getDuration(tracks: MidiTrackInfo[]) {
     ...tracks.flatMap((track) =>
       track.notes.map((note) => note.time + note.duration),
     ),
-  );
+  )
 }
 
 export default function DawTrackView({
@@ -23,12 +23,12 @@ export default function DawTrackView({
   progress = 0,
   showPlayhead = false,
 }: DawTrackViewProps) {
-  const duration = useMemo(() => getDuration(tracks), [tracks]);
+  const duration = useMemo(() => getDuration(tracks), [tracks])
 
   const timeline = Array.from({ length: 9 }, (_, index) => ({
     left: `${(index / 8) * 100}%`,
     label: `${((duration * index) / 8).toFixed(1)}s`,
-  }));
+  }))
 
   return (
     <div className="daw-shell">
@@ -64,7 +64,7 @@ export default function DawTrackView({
             className="daw-row"
             key={track.trackIndex}
             style={
-              { "--track-color": instrumentColor(track).color } as CSSProperties
+              { '--track-color': instrumentColor(track).color } as CSSProperties
             }
           >
             <div className="daw-track-label">
@@ -89,9 +89,9 @@ export default function DawTrackView({
               ))}
 
               {track.notes.map((note, noteIndex) => {
-                const left = (note.time / duration) * 100;
+                const left = (note.time / duration) * 100
 
-                const width = Math.max((note.duration / duration) * 100, 0.35);
+                const width = Math.max((note.duration / duration) * 100, 0.35)
 
                 return (
                   <span
@@ -106,7 +106,7 @@ export default function DawTrackView({
                       opacity: Math.max(0.45, note.velocity),
                     }}
                   />
-                );
+                )
               })}
 
               {showPlayhead && (
@@ -124,5 +124,5 @@ export default function DawTrackView({
         ))}
       </div>
     </div>
-  );
+  )
 }

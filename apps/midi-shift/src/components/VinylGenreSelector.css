@@ -263,7 +263,7 @@
   transform: scale(1.03);
 }
 .genre-backgrounds::after {
-  content: "";
+  content: '';
 
   position: absolute;
 
@@ -309,7 +309,7 @@
 }
 
 .turntable-deck::before {
-  content: "";
+  content: '';
 
   position: absolute;
 

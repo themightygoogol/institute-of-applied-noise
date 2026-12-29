@@ -1,234 +1,232 @@
-import HardwareScrews from "./HardwareScrews";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import HomeVinylPrompt from "./home/HomeVinylPrompt";
-import "./VinylGenreSelector.css";
+import HardwareScrews from './HardwareScrews'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import HomeVinylPrompt from './home/HomeVinylPrompt'
+import './VinylGenreSelector.css'
 
 interface Genre {
-  name: string;
-  path: string;
-  angle: number;
+  name: string
+  path: string
+  angle: number
 
-  color: string;
-  rgb: string;
+  color: string
+  rgb: string
 
-  preview: string;
+  preview: string
 
-  image: string;
+  image: string
 }
 
 interface VinylGenreSelectorProps {
-  onGenreChange?: (genreId: string | null) => void;
-  initialGenreId?: string;
-  onLaunch: (info: { path: string; x: number; y: number }) => void;
+  onGenreChange?: (genreId: string | null) => void
+  initialGenreId?: string
+  onLaunch: (info: { path: string; x: number; y: number }) => void
 }
 
 const GENRES: Genre[] = [
   {
-    name: "Drill",
-    path: "/transform/drill",
+    name: 'Drill',
+    path: '/transform/drill',
     angle: 0,
 
-    color: "#43d9ff",
-    rgb: "67, 217, 255",
+    color: '#43d9ff',
+    rgb: '67, 217, 255',
 
-    preview: "/sample-loops/drill loop sample - EternalProductions.wav",
-    image: "/sample-images/drill-sample-image.jpg",
+    preview: '/sample-loops/drill loop sample - EternalProductions.wav',
+    image: '/sample-images/drill-sample-image.jpg',
   },
   {
-    name: "Metal",
-    path: "/transform/metal",
+    name: 'Metal',
+    path: '/transform/metal',
     angle: 90,
 
-    color: "#62e6a5",
-    rgb: "98, 230, 165",
+    color: '#62e6a5',
+    rgb: '98, 230, 165',
 
-    preview: "/sample-loops/heavy metal loop sample - pnnywze.wav",
-    image: "/sample-images/metal-sample-image.jpg",
+    preview: '/sample-loops/heavy metal loop sample - pnnywze.wav',
+    image: '/sample-images/metal-sample-image.jpg',
   },
   {
-    name: "House",
-    path: "/transform/house",
+    name: 'House',
+    path: '/transform/house',
     angle: 180,
 
-    color: "#ff5fa2",
-    rgb: "255, 95, 162",
+    color: '#ff5fa2',
+    rgb: '255, 95, 162',
 
-    preview: "/sample-loops/house loop sample - iosdaw.wav",
-    image: "/sample-images/house-sample-image.jpg",
+    preview: '/sample-loops/house loop sample - iosdaw.wav',
+    image: '/sample-images/house-sample-image.jpg',
   },
   {
-    name: "Lo-Fi",
-    path: "/transform/lofi",
+    name: 'Lo-Fi',
+    path: '/transform/lofi',
     angle: 270,
 
-    color: "#f4d88a",
-    rgb: "244, 216, 138",
+    color: '#f4d88a',
+    rgb: '244, 216, 138',
 
-    preview: "/sample-loops/lo-fi loop sample - prodessential.wav",
-    image: "/sample-images/lofi-sample-image.jpg",
+    preview: '/sample-loops/lo-fi loop sample - prodessential.wav',
+    image: '/sample-images/lofi-sample-image.jpg',
   },
-];
+]
 
 export default function VinylGenreSelector({
   onGenreChange,
   onLaunch,
   initialGenreId,
 }: VinylGenreSelectorProps) {
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const initialGenre =
     GENRES.find((genre) => genre.path === `/transform/${initialGenreId}`) ??
-    null;
-  const [selectedGenre, setSelectedGenre] = useState<Genre | null>(
-    initialGenre,
-  );
+    null
+  const [selectedGenre, setSelectedGenre] = useState<Genre | null>(initialGenre)
 
   useEffect(() => {
-    onGenreChange?.(selectedGenre?.path.split("/").pop() ?? null);
-  }, [selectedGenre, onGenreChange]);
+    onGenreChange?.(selectedGenre?.path.split('/').pop() ?? null)
+  }, [selectedGenre, onGenreChange])
 
   const [rotation, setRotation] = useState(
     initialGenre ? (360 - initialGenre.angle) % 360 : 0,
-  );
+  )
 
-  const [isSpinning, setIsSpinning] = useState(false);
+  const [isSpinning, setIsSpinning] = useState(false)
 
-  const [canEnter, setCanEnter] = useState(Boolean(initialGenre));
+  const [canEnter, setCanEnter] = useState(Boolean(initialGenre))
 
-  const [volume, setVolume] = useState(0.45);
+  const [volume, setVolume] = useState(0.45)
 
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(false)
 
-  const hologramGenre = selectedGenre && !isSpinning ? selectedGenre : null;
+  const hologramGenre = selectedGenre && !isSpinning ? selectedGenre : null
 
-  const shiftButtonRef = useRef<HTMLButtonElement>(null);
+  const shiftButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const audio = audioRef.current;
+    const audio = audioRef.current
 
     return () => {
-      audio?.pause();
-    };
-  }, []);
+      audio?.pause()
+    }
+  }, [])
 
   function handleVinylTransitionEnd(
     event: React.TransitionEvent<HTMLDivElement>,
   ) {
     if (event.target !== event.currentTarget) {
-      return;
+      return
     }
 
-    if (event.propertyName !== "transform") {
-      return;
+    if (event.propertyName !== 'transform') {
+      return
     }
 
     if (!isSpinning) {
-      return;
+      return
     }
 
-    setIsSpinning(false);
-    setCanEnter(true);
+    setIsSpinning(false)
+    setCanEnter(true)
   }
 
   function playGenrePreview(genre: Genre) {
-    const audio = audioRef.current;
+    const audio = audioRef.current
 
     if (!audio) {
-      return;
+      return
     }
 
-    audio.pause();
+    audio.pause()
 
-    audio.src = genre.preview;
+    audio.src = genre.preview
 
-    audio.currentTime = 0;
+    audio.currentTime = 0
 
-    audio.volume = isMuted ? 0 : volume;
+    audio.volume = isMuted ? 0 : volume
 
-    audio.loop = true;
+    audio.loop = true
 
     audio.play().catch((error) => {
-      console.log("Could not play preview:", error);
-    });
+      console.log('Could not play preview:', error)
+    })
   }
 
   function deselectGenre() {
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
     }
 
-    setSelectedGenre(null);
-    setCanEnter(false);
-    setIsSpinning(false);
+    setSelectedGenre(null)
+    setCanEnter(false)
+    setIsSpinning(false)
   }
 
   function selectGenre(genre: Genre) {
     if (isSpinning) {
-      return;
+      return
     }
 
     if (selectedGenre?.name === genre.name) {
-      deselectGenre();
-      return;
+      deselectGenre()
+      return
     }
 
-    setSelectedGenre(genre);
+    setSelectedGenre(genre)
 
-    setCanEnter(false);
-    setIsSpinning(true);
+    setCanEnter(false)
+    setIsSpinning(true)
 
-    playGenrePreview(genre);
+    playGenrePreview(genre)
 
-    const targetRotation = (360 - genre.angle) % 360;
+    const targetRotation = (360 - genre.angle) % 360
 
-    const currentRotation = ((rotation % 360) + 360) % 360;
+    const currentRotation = ((rotation % 360) + 360) % 360
 
-    const difference = (targetRotation - currentRotation + 360) % 360;
+    const difference = (targetRotation - currentRotation + 360) % 360
 
-    const nextRotation = rotation + 720 + difference;
+    const nextRotation = rotation + 720 + difference
 
-    setRotation(nextRotation);
+    setRotation(nextRotation)
   }
 
   function handleVolumeChange(value: number) {
-    setVolume(value);
+    setVolume(value)
 
     if (value > 0 && isMuted) {
-      setIsMuted(false);
+      setIsMuted(false)
     }
 
     if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : value;
+      audioRef.current.volume = isMuted ? 0 : value
     }
   }
 
   function toggleMute() {
-    const newMuted = !isMuted;
+    const newMuted = !isMuted
 
-    setIsMuted(newMuted);
+    setIsMuted(newMuted)
 
     if (audioRef.current) {
-      audioRef.current.volume = newMuted ? 0 : volume;
+      audioRef.current.volume = newMuted ? 0 : volume
     }
   }
 
   function enterGenre() {
     if (!selectedGenre || !canEnter) {
-      return;
+      return
     }
 
-    const button = shiftButtonRef.current;
+    const button = shiftButtonRef.current
 
     if (!button) {
-      return;
+      return
     }
 
     if (audioRef.current) {
-      audioRef.current.pause();
+      audioRef.current.pause()
     }
 
-    const rect = button.getBoundingClientRect();
+    const rect = button.getBoundingClientRect()
 
     onLaunch({
       path: selectedGenre.path,
@@ -236,35 +234,35 @@ export default function VinylGenreSelector({
       x: rect.left + rect.width / 2,
 
       y: rect.top + rect.height / 2,
-    });
+    })
   }
 
-  const activeColor = selectedGenre?.color ?? "#888892";
+  const activeColor = selectedGenre?.color ?? '#888892'
 
-  const activeRgb = selectedGenre?.rgb ?? "136, 136, 146";
+  const activeRgb = selectedGenre?.rgb ?? '136, 136, 146'
 
   const selectorStyle = {
-    "--genre-color": activeColor,
+    '--genre-color': activeColor,
 
-    "--genre-rgb": activeRgb,
+    '--genre-rgb': activeRgb,
 
-    "--counter-rotation": `${-rotation}deg`,
+    '--counter-rotation': `${-rotation}deg`,
 
-    "--volume-percent": `${volume * 100}%`,
-  } as CSSProperties;
+    '--volume-percent': `${volume * 100}%`,
+  } as CSSProperties
 
   function markerStyle(genre: Genre) {
     return {
-      "--marker-color": genre.color,
+      '--marker-color': genre.color,
 
-      "--marker-rgb": genre.rgb,
-    } as CSSProperties;
+      '--marker-rgb': genre.rgb,
+    } as CSSProperties
   }
 
   return (
     <section className="vinyl-selector" style={selectorStyle}>
       <HomeVinylPrompt
-        colour={selectedGenre?.color ?? "#b8a0ff"}
+        colour={selectedGenre?.color ?? '#b8a0ff'}
         isSpinning={isSpinning}
       />
       <div className="genre-backgrounds" aria-hidden="true">
@@ -273,16 +271,16 @@ export default function VinylGenreSelector({
             key={genre.name}
             className={
               selectedGenre?.name === genre.name
-                ? "genre-background active"
-                : "genre-background"
+                ? 'genre-background active'
+                : 'genre-background'
             }
             style={
               {
                 backgroundImage: `url("${genre.image}")`,
 
-                "--background-color": genre.color,
+                '--background-color': genre.color,
 
-                "--background-rgb": genre.rgb,
+                '--background-rgb': genre.rgb,
               } as CSSProperties
             }
           />
@@ -296,25 +294,25 @@ export default function VinylGenreSelector({
           <div
             className={
               isSpinning
-                ? "genre-hologram tuning"
+                ? 'genre-hologram tuning'
                 : hologramGenre
-                  ? "genre-hologram locked"
-                  : "genre-hologram"
+                  ? 'genre-hologram locked'
+                  : 'genre-hologram'
             }
           >
             <span className="hologram-kicker">
-              {hologramGenre?.name ? "SELECTED" : "SELECT A GENRE"}
+              {hologramGenre?.name ? 'SELECTED' : 'SELECT A GENRE'}
             </span>
 
-            <strong data-text={hologramGenre?.name ?? "SELECT A GENRE"}>
-              {hologramGenre?.name ?? "SELECT A GENRE"}
+            <strong data-text={hologramGenre?.name ?? 'SELECT A GENRE'}>
+              {hologramGenre?.name ?? 'SELECT A GENRE'}
             </strong>
 
             <div className="hologram-scanline" aria-hidden="true" />
           </div>
 
           <div
-            className={hologramGenre ? "hologram-beam active" : "hologram-beam"}
+            className={hologramGenre ? 'hologram-beam active' : 'hologram-beam'}
             aria-hidden="true"
           />
 
@@ -322,7 +320,7 @@ export default function VinylGenreSelector({
             <div className="strobe-ring" aria-hidden="true" />
 
             <div
-              className={isSpinning ? "vinyl-disc spinning" : "vinyl-disc"}
+              className={isSpinning ? 'vinyl-disc spinning' : 'vinyl-disc'}
               style={{
                 transform: `rotate(${rotation}deg)`,
               }}
@@ -334,20 +332,20 @@ export default function VinylGenreSelector({
 
               {GENRES.map((genre, index) => {
                 const classNames = [
-                  "genre-marker",
+                  'genre-marker',
 
-                  index === 0 ? "marker-drill" : "",
+                  index === 0 ? 'marker-drill' : '',
 
-                  index === 1 ? "marker-metal" : "",
+                  index === 1 ? 'marker-metal' : '',
 
-                  index === 2 ? "marker-house" : "",
+                  index === 2 ? 'marker-house' : '',
 
-                  index === 3 ? "marker-lofi" : "",
+                  index === 3 ? 'marker-lofi' : '',
 
-                  selectedGenre?.name === genre.name ? "selected" : "",
+                  selectedGenre?.name === genre.name ? 'selected' : '',
                 ]
                   .filter(Boolean)
-                  .join(" ");
+                  .join(' ')
 
                 return (
                   <button
@@ -360,7 +358,7 @@ export default function VinylGenreSelector({
                   >
                     <span>{genre.name}</span>
                   </button>
-                );
+                )
               })}
 
               <div className="record-label" aria-hidden="true">
@@ -371,7 +369,7 @@ export default function VinylGenreSelector({
             <button
               ref={shiftButtonRef}
               type="button"
-              className={canEnter ? "shift-button ready" : "shift-button"}
+              className={canEnter ? 'shift-button ready' : 'shift-button'}
               disabled={!selectedGenre || !canEnter}
               onClick={enterGenre}
             >
@@ -504,9 +502,9 @@ export default function VinylGenreSelector({
 
           <button
             type="button"
-            className={isMuted ? "mute-button muted" : "mute-button"}
+            className={isMuted ? 'mute-button muted' : 'mute-button'}
             onClick={toggleMute}
-            aria-label={isMuted ? "Unmute" : "Mute"}
+            aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
             <svg className="volume-icon" viewBox="0 0 24 24">
               <path d="M4 9v6h4l5 4V5L8 9H4Z" />
@@ -531,10 +529,10 @@ export default function VinylGenreSelector({
           </button>
 
           <div
-            className={selectedGenre ? "preview-led active" : "preview-led"}
+            className={selectedGenre ? 'preview-led active' : 'preview-led'}
           />
         </div>
       </div>
     </section>
-  );
+  )
 }

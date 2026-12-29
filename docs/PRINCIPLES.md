@@ -27,12 +27,12 @@ Evaluate task completion, time, mistakes, recovery and perceived effort together
 
 State the question, comparison, expected outcome and evaluation method before interpreting results. The examples below are illustrative and report no completed study.
 
-| Claim | Evidence standard |
-| --- | --- |
-| Hypothesis | Make a testable prediction, such as whether a shortcut reduces time to audition an edit. Define what would count against it. |
-| Empirical observation | Report what was measured, for whom, under which conditions and with what uncertainty. |
-| Correlation | Describe an association, such as shortcut use varying with completion time. Consider experience and other confounders. |
-| Causal conclusion | Explain why the design supports attribution. For a workflow comparison, consider random assignment, order effects, practice and competing explanations. Limit conclusions to the supported conditions. |
+| Claim                 | Evidence standard                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hypothesis            | Make a testable prediction, such as whether a shortcut reduces time to audition an edit. Define what would count against it.                                                                           |
+| Empirical observation | Report what was measured, for whom, under which conditions and with what uncertainty.                                                                                                                  |
+| Correlation           | Describe an association, such as shortcut use varying with completion time. Consider experience and other confounders.                                                                                 |
+| Causal conclusion     | Explain why the design supports attribution. For a workflow comparison, consider random assignment, order effects, practice and competing explanations. Limit conclusions to the supported conditions. |
 
 For reproducibility, record the code revision, input provenance and permissions, selection criteria, environment and dependency versions, parameters, seeds, procedure, metrics and analysis steps. Include a rerun command, expected outputs or tolerances, limitations and negative results. Distinguish exploratory findings from planned tests.
 

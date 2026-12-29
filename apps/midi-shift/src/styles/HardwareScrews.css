@@ -12,7 +12,7 @@
       rgba(0, 0, 0, 0.8);
 }
 :is(.machine-screw, .deck-screw, .screen-chassis-screw)::before {
-  content: "";
+  content: '';
   position: absolute;
   left: calc(var(--hardware-screw-size) / 9);
   right: calc(var(--hardware-screw-size) / 9);

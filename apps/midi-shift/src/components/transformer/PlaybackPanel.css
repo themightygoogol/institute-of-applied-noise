@@ -45,7 +45,7 @@
 
   color: #686873;
 
-  font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
 
   font-size: 0.52rem;
 }
@@ -85,7 +85,7 @@
 
   color: #64646e;
 
-  font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
 
   font-size: 0.52rem;
   font-weight: 700;

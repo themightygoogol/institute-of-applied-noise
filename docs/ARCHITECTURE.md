@@ -4,14 +4,14 @@
 
 At the original `genre-changer-v1` baseline, MIDI Shift lived in `frontend/`. It now lives at [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It runs in the browser. The repository still contains no backend, research environment or INTENT application. npm workspaces are configured at the repository root.
 
-| Responsibility | Current implementation |
-| --- | --- |
-| Build | [frontend/package.json](../apps/midi-shift/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `apps/midi-shift/`. The build runs `tsc -b && vite build` and targets `apps/midi-shift/dist/`. |
-| Navigation | [App.tsx](../apps/midi-shift/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders. |
-| Application coordination | [DrillPage.tsx](../apps/midi-shift/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads. |
-| Musical domain | [music/](../apps/midi-shift/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React. |
-| Playback | [PlaybackPanel.tsx](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends. |
-| Persistence | [midiStorage.ts](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1. |
+| Responsibility           | Current implementation                                                                                                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build                    | [frontend/package.json](../apps/midi-shift/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `apps/midi-shift/`. The build runs `tsc -b && vite build` and targets `apps/midi-shift/dist/`. |
+| Navigation               | [App.tsx](../apps/midi-shift/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders.                                                                                 |
+| Application coordination | [DrillPage.tsx](../apps/midi-shift/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads.                                                                              |
+| Musical domain           | [music/](../apps/midi-shift/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React.                                                            |
+| Playback                 | [PlaybackPanel.tsx](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends.                                     |
+| Persistence              | [midiStorage.ts](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1.                                                   |
 
 ### Data flow and fidelity
 
@@ -32,11 +32,11 @@ Hosting settings are external or undocumented. The audit did not verify a live d
 
 The app relocation and npm workspace setup are complete. The package boundaries below remain proposals. Validate deployment settings before changing hosting.
 
-| Proposed location | Responsibility |
-| --- | --- |
-| `apps/midi-shift/` | Independently buildable React application. Own routes, presentation, library persistence and browser downloads. |
+| Proposed location      | Responsibility                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                                     |
 | `packages/music-core/` | Strict TypeScript domain types, analysis, transformations and structured logs. Keep React, DOM and MIDI library dependencies out. Keep instrument colors in the UI. |
-| `packages/midi-io/` | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core. |
+| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core.              |
 
 Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Preserve the existing model during extraction. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
 

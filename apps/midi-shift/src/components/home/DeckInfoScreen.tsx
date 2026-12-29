@@ -1,58 +1,58 @@
-import HardwareScrews from "../HardwareScrews";
-import LoopPreviewCredit from "./LoopPreviewCredit";
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { genreNotes } from "./genreNotes";
-import { genrePaperImages } from "./genrePaperImages";
-import { genreDeckPalette } from "./genreDeckPalette";
-import PreviewWaveform from "./PreviewWaveform";
-import "./StudioHome.css";
+import HardwareScrews from '../HardwareScrews'
+import LoopPreviewCredit from './LoopPreviewCredit'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { genreNotes } from './genreNotes'
+import { genrePaperImages } from './genrePaperImages'
+import { genreDeckPalette } from './genreDeckPalette'
+import PreviewWaveform from './PreviewWaveform'
+import './StudioHome.css'
 
 export default function DeckInfoScreen({
   selectedGenre,
 }: {
-  selectedGenre: string | null;
+  selectedGenre: string | null
 }) {
-  const displayRef = useRef<HTMLDivElement>(null);
-  const fitRef = useRef<HTMLDivElement>(null);
+  const displayRef = useRef<HTMLDivElement>(null)
+  const fitRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const display = displayRef.current;
-    const fit = fitRef.current;
-    if (!display || !fit) return;
-    let alive = true;
+    const display = displayRef.current
+    const fit = fitRef.current
+    if (!display || !fit) return
+    let alive = true
     const measure = () => {
-      if (!alive) return;
-      const padding = getComputedStyle(display);
+      if (!alive) return
+      const padding = getComputedStyle(display)
       const height =
         display.clientHeight -
         parseFloat(padding.paddingTop) -
-        parseFloat(padding.paddingBottom);
-      const content = fit.firstElementChild as HTMLElement | null;
+        parseFloat(padding.paddingBottom)
+      const content = fit.firstElementChild as HTMLElement | null
       const naturalHeight = content
         ? Math.max(content.offsetHeight, content.scrollHeight)
-        : 0;
-      fit.style.transform = `scale(${naturalHeight > 0 ? Math.min(1, Math.max(0, height) / naturalHeight) : 1})`;
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(display);
-    display.addEventListener("load", measure, true);
-    document.fonts.ready.then(measure);
-    measure();
+        : 0
+      fit.style.transform = `scale(${naturalHeight > 0 ? Math.min(1, Math.max(0, height) / naturalHeight) : 1})`
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(display)
+    display.addEventListener('load', measure, true)
+    document.fonts.ready.then(measure)
+    measure()
     return () => {
-      alive = false;
-      observer.disconnect();
-      display.removeEventListener("load", measure, true);
-    };
-  }, [selectedGenre]);
-  const note = selectedGenre ? genreNotes[selectedGenre] : null;
-  const colour = selectedGenre ? genreDeckPalette[selectedGenre] : null;
+      alive = false
+      observer.disconnect()
+      display.removeEventListener('load', measure, true)
+    }
+  }, [selectedGenre])
+  const note = selectedGenre ? genreNotes[selectedGenre] : null
+  const colour = selectedGenre ? genreDeckPalette[selectedGenre] : null
   const style = {
-    "--terminal-accent": colour?.color ?? "#b8a0ff",
-    "--venue-light-rgb": colour?.rgb ?? "167, 139, 250",
-  } as CSSProperties;
+    '--terminal-accent': colour?.color ?? '#b8a0ff',
+    '--venue-light-rgb': colour?.rgb ?? '167, 139, 250',
+  } as CSSProperties
   return (
     <section
       className="venue-screen-slot"
-      data-genre={selectedGenre ?? ""}
+      data-genre={selectedGenre ?? ''}
       style={style}
       aria-label="Genre information screen"
     >
@@ -72,7 +72,7 @@ export default function DeckInfoScreen({
           <div className="deck-screen-display" ref={displayRef}>
             <div className="terminal-content-fit" ref={fitRef}>
               <div
-                key={selectedGenre ?? "welcome"}
+                key={selectedGenre ?? 'welcome'}
                 className="terminal-page"
                 aria-live="polite"
               >
@@ -160,5 +160,5 @@ export default function DeckInfoScreen({
         </footer>
       </div>
     </section>
-  );
+  )
 }

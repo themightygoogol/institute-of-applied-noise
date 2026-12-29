@@ -1,50 +1,50 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import "./StudioHome.css";
-import "./HomeVinylPromptFix.css";
-import "./HomeHologramCredit.css";
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import './StudioHome.css'
+import './HomeVinylPromptFix.css'
+import './HomeHologramCredit.css'
 
 export default function HomeVinylPrompt({
   colour,
   isSpinning,
 }: {
-  colour: string;
-  isSpinning: boolean;
+  colour: string
+  isSpinning: boolean
 }) {
-  const anchor = useRef<HTMLSpanElement>(null);
-  const id = useId().replace(/:/g, "");
+  const anchor = useRef<HTMLSpanElement>(null)
+  const id = useId().replace(/:/g, '')
   const [beam, setBeam] = useState<{
-    host: HTMLElement;
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-    cutoutRx: number;
-    cutoutRy: number;
-  } | null>(null);
+    host: HTMLElement
+    left: number
+    top: number
+    width: number
+    height: number
+    cutoutRx: number
+    cutoutRy: number
+  } | null>(null)
   useLayoutEffect(() => {
-    const home = anchor.current?.closest(".home-page");
-    if (!home) return;
-    let host: HTMLElement | null = null;
-    let disc: HTMLElement | null = null;
-    let text: HTMLElement | null = null;
+    const home = anchor.current?.closest('.home-page')
+    if (!home) return
+    let host: HTMLElement | null = null
+    let disc: HTMLElement | null = null
+    let text: HTMLElement | null = null
     const measure = () => {
       if (!host || !disc || !text) {
-        setBeam(null);
-        return;
+        setBeam(null)
+        return
       }
-      const a = host.getBoundingClientRect();
-      const b = disc.getBoundingClientRect();
-      const c = text.getBoundingClientRect();
-      const sx = a.width / Math.max(1, host.offsetWidth);
-      const sy = a.height / Math.max(1, host.offsetHeight);
-      if (!sx || !sy) return;
-      const width = Math.max(100, c.width / sx);
-      const sourceX = (b.left + b.width / 2 - a.left) / sx;
-      const top = (c.bottom - a.top) / sy;
-      const height = Math.max(1, (b.top + b.height / 2 - a.top) / sy - top);
-      const button = host.querySelector<HTMLElement>(".shift-button");
-      const buttonRect = button?.getBoundingClientRect();
+      const a = host.getBoundingClientRect()
+      const b = disc.getBoundingClientRect()
+      const c = text.getBoundingClientRect()
+      const sx = a.width / Math.max(1, host.offsetWidth)
+      const sy = a.height / Math.max(1, host.offsetHeight)
+      if (!sx || !sy) return
+      const width = Math.max(100, c.width / sx)
+      const sourceX = (b.left + b.width / 2 - a.left) / sx
+      const top = (c.bottom - a.top) / sy
+      const height = Math.max(1, (b.top + b.height / 2 - a.top) / sy - top)
+      const button = host.querySelector<HTMLElement>('.shift-button')
+      const buttonRect = button?.getBoundingClientRect()
       const next = {
         host,
         left: sourceX - width / 2,
@@ -57,7 +57,7 @@ export default function HomeVinylPrompt({
         cutoutRy: buttonRect
           ? ((buttonRect.height / sy / 2 + 2) / height) * 100
           : 0,
-      };
+      }
       setBeam((current) =>
         current &&
         current.host === next.host &&
@@ -69,42 +69,43 @@ export default function HomeVinylPrompt({
         current.cutoutRy === next.cutoutRy
           ? current
           : next,
-      );
-    };
-    const resize = new ResizeObserver(measure);
+      )
+    }
+    const resize = new ResizeObserver(measure)
     const refresh = () => {
-      const nextHost = home.querySelector<HTMLElement>(".platter-section");
-      const nextDisc = home.querySelector<HTMLElement>(".vinyl-disc");
-      const nextText = home.querySelector<HTMLElement>(".genre-hologram");
+      const nextHost = home.querySelector<HTMLElement>('.platter-section')
+      const nextDisc = home.querySelector<HTMLElement>('.vinyl-disc')
+      const nextText = home.querySelector<HTMLElement>('.genre-hologram')
       if (host !== nextHost || disc !== nextDisc || text !== nextText) {
-        resize.disconnect();
-        host = nextHost;
-        disc = nextDisc;
-        text = nextText;
-        for (const node of [host, disc, text]) if (node) resize.observe(node);
+        resize.disconnect()
+        host = nextHost
+        disc = nextDisc
+        text = nextText
+        for (const node of [host, disc, text]) if (node) resize.observe(node)
       }
-      measure();
-    };
+      measure()
+    }
 
-    const mutation = new MutationObserver(refresh);
+    const mutation = new MutationObserver(refresh)
     mutation.observe(home, {
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ['class'],
       childList: true,
       subtree: true,
-    });
-    window.addEventListener("resize", refresh);
-    refresh();
+    })
+    window.addEventListener('resize', refresh)
+    refresh()
     return () => {
-      resize.disconnect();
-      mutation.disconnect();
-      window.removeEventListener("resize", refresh);
-    };
-  }, []);
+      resize.disconnect()
+      mutation.disconnect()
+      window.removeEventListener('resize', refresh)
+    }
+  }, [])
   return (
     <>
       <span ref={anchor} hidden />
-      {beam && !isSpinning &&
+      {beam &&
+        !isSpinning &&
         createPortal(
           <div
             className="venue-prompt-beam"
@@ -155,5 +156,5 @@ export default function HomeVinylPrompt({
           beam.host,
         )}
     </>
-  );
+  )
 }
