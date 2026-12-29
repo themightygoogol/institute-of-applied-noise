@@ -1,77 +1,217 @@
 # Architecture
 
-## Existing system at baseline `098813c3631e83990839949083db9a8b1e81f369`
+## Historical baseline
 
-At the original `genre-changer-v1` baseline, MIDI Shift lived in `frontend/`. The original unrelated Git roots were later consolidated into linear history, preserving the initial commit, original author dates and equivalent source snapshots. The original history is preserved in an external Git bundle backup.
+The original MIDI Shift application is preserved at the `genre-changer-v1` tag, referencing commit `098813c3631e83990839949083db9a8b1e81f369`.
 
-MIDI Shift now lives at [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It runs in the browser. The repository also contains the INTENT application at [apps/intent](../apps/intent/) and the shared `@ian/music-core` package. There is no backend or research environment. npm workspaces are configured at the repository root.
+At this baseline, MIDI Shift lived in `frontend/` as a standalone browser application. The original unrelated Git roots were later consolidated into linear history, preserving the initial commit, original author dates, and equivalent source snapshots. The original history is preserved in an external Git bundle backup.
 
-| Responsibility           | Current implementation                                                                                                                                                                                                                  |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build                    | [frontend/package.json](../apps/midi-shift/package.json), npm lockfile, TypeScript project references, Vite and ESLint. Run scripts from `apps/midi-shift/`. The build runs `tsc -b && vite build` and targets `apps/midi-shift/dist/`. |
-| Navigation               | [App.tsx](../apps/midi-shift/src/App.tsx) uses React Router. The home page and `/transform/drill` work. House, Lo-Fi and Metal routes are placeholders.                                                                                 |
-| Application coordination | [DrillPage.tsx](../apps/midi-shift/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing and downloads.                                                                              |
-| Musical domain           | [music/](../apps/midi-shift/src/music/) contains track types, analysis, generators, transformations and versioned logs. Most modules already operate independently of React.                                                            |
-| Playback                 | [PlaybackPanel.tsx](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends.                                     |
-| Persistence              | [midiStorage.ts](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1.                                                   |
+No automated tests or CI workflows were tracked at the baseline. The original architecture and characterization results are documented in [BASELINE.md](BASELINE.md).
+
+## Current architecture
+
+The Institute of Applied Noise uses a monorepo organized through npm workspaces. Applications are independently buildable and consume shared packages through their public interfaces.
+
+The repository currently contains MIDI Shift, the INTENT application foundation, and the shared music-core package. There is no backend or dedicated research environment.
+
+### Package boundaries
+
+| Location               | Status                 | Responsibility                                                                                                                |
+| ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `apps/midi-shift/`     | Implemented            | Standalone MIDI transformation application, visualization, playback, library persistence, and browser downloads.              |
+| `apps/intent/`         | In development         | Digital audio workstation application, project state management, and future editing interfaces.                               |
+| `packages/music-core/` | Implemented foundation | Framework-independent musical data types, timing utilities, and immutable editing operations.                                 |
+| `packages/midi-io/`    | Proposed               | Conversion between MIDI bytes and shared musical domain data, including validation, unit conversion, and fidelity management. |
+
+Applications consume package public APIs. Packages must never import applications.
+
+Shared packages should remain independent of React, browser APIs, and application-specific state. Compiler defaults and development tooling should be shared where appropriate, while DOM types remain scoped to browser targets.
+
+Additional packages should be introduced only when independent responsibilities, consumers, or dependencies justify their separation.
+
+### Development infrastructure
+
+The repository uses shared ESLint and Prettier configurations, TypeScript type-checking, Vitest, and GitHub Actions for continuous integration.
+
+Node 22.24.0 is the standardized development runtime. Workspace dependencies and the shared lockfile are managed from the repository root.
+
+## MIDI Shift
+
+MIDI Shift lives in [apps/midi-shift](../apps/midi-shift/) as the `@ian/midi-shift` npm workspace. It remains an independently deployable browser application.
+
+| Responsibility           | Current implementation                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build                    | [package.json](../apps/midi-shift/package.json), TypeScript project references, and Vite. The application build runs `tsc -b && vite build` and targets `apps/midi-shift/dist/`.                    |
+| Navigation               | [App.tsx](../apps/midi-shift/src/App.tsx) uses React Router. The home page and `/transform/drill` are functional. House, Lo-Fi, and Metal routes are placeholders.                                  |
+| Application coordination | [DrillPage.tsx](../apps/midi-shift/src/pages/DrillPage.tsx) manages selection, sample loading, parsing, transformation, presentation timing, and downloads.                                         |
+| Musical domain           | [music/](../apps/midi-shift/src/music/) contains track types, analysis, generators, transformations, and versioned logs. Most modules operate independently of React.                               |
+| Playback                 | [PlaybackPanel.tsx](../apps/midi-shift/src/components/transformer/PlaybackPanel.tsx) schedules native Web Audio oscillators and noise. It approximates instruments and does not render pitch bends. |
+| Persistence              | [midiStorage.ts](../apps/midi-shift/src/components/transformer/midiStorage.ts) stores browser File objects by ID in IndexedDB database `midi-shift`, store `midi-library`, version 1.               |
 
 ### Data flow and fidelity
 
-1. A bundled sample or user file enters through `@tonejs/midi`. The page maps nonempty tracks into notes timed in seconds, instrument metadata, channels and pitch bends. It uses the first tempo or 120 BPM.
-2. [The Drill pipeline](../apps/midi-shift/src/music/transformDrill.ts) scores major and minor scales using pitch-class counts and extra tonic weight. For detected major input it lowers thirds, sixths and sevenths relative to the root.
-3. It removes source percussion and generates eighth-note closed hats. The lowest average pitched track becomes the bass source, even if it is the only melody. Seeded generators rebuild bass holds and add selected slides.
-4. The application retains original and transformed tracks. The version 1 log includes stage descriptions, snapshots and a timestamp. The page creates a new MIDI file for export.
+1. A bundled sample or user file enters through `@tonejs/midi`. The application maps nonempty tracks into notes timed in seconds, instrument metadata, channels, and pitch bends. It uses the first tempo or defaults to 120 BPM.
+2. [The Drill pipeline](../apps/midi-shift/src/music/transformDrill.ts) scores major and minor scales using pitch-class counts and additional tonic weighting. For detected major input, it lowers thirds, sixths, and sevenths relative to the root.
+3. The pipeline removes source percussion and generates eighth-note closed hats. The lowest average pitched track becomes the bass source, even if it is the only melody. Seeded generators rebuild bass holds and add selected slides.
+4. The application retains original and transformed tracks. The version 1 transformation log includes stage descriptions, snapshots, and a timestamp. A new MIDI file is constructed for export.
 
-The export model omits tempo maps, meter changes and controllers such as sustain. Imported bends are normalized while generated bends use raw integers. An audit check with the installed library found that a raw bend of 4096 parsed as 0.5 and became zero after another write and read. Test both paths before changing units. The preview cannot verify exported bend fidelity.
+### Known limitations
 
-### Deployment and testing limits
+The export model omits tempo maps, meter changes, and controllers such as sustain.
 
-Public assets use root-relative paths. BrowserRouter deep links depend on host fallback rules. IndexedDB access depends on the browser origin. Preserve the current origin and storage schema while moving source directories.
+Imported pitch bends are normalized, while generated bends use raw integers. A baseline audit found that a raw bend of 4096 parsed as 0.5 and became zero after another write and read. Both paths must be tested before changing pitch bend units. The preview cannot verify exported pitch bend fidelity.
 
-Hosting settings are external or undocumented. The audit did not verify a live deployment or production build. No automated tests or CI workflow were tracked at the baseline. Four [bundled MIDI samples](../apps/midi-shift/public/samples/) are available for characterization.
+Four [bundled MIDI samples](../apps/midi-shift/public/samples/) are available for characterization.
 
-## Package boundaries
+### Deployment constraints
 
-The app relocation and npm workspace setup are complete. Validate deployment settings before changing hosting.
+Public assets use root-relative paths. BrowserRouter deep links depend on host fallback rules. IndexedDB access depends on the browser origin.
 
-| Proposed location      | Responsibility                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/midi-shift/`     | Independently buildable React application. Own routes, presentation, library persistence and browser downloads.                                                   |
-| `packages/music-core/` | Implemented strict TypeScript musical data types, timing utilities and pure project, track and region editing. Keep React, DOM and MIDI library dependencies out. |
-| `packages/midi-io/`    | Convert between MIDI bytes and domain data. Own library conventions, validation, unit conversion and documented fidelity limits. Depend on music-core.            |
+Preserve the existing deployment origin and storage schema when modifying application infrastructure. Validate hosting configuration before changing deployment settings.
 
-Applications consume package public APIs. Packages never import applications. Share strict compiler defaults while keeping DOM types in browser targets. Split analysis or generators into more packages only when independent consumers or dependencies justify it.
+## Music core
 
-### Music-core validation and snapshots
+The [music-core](../packages/music-core/) package provides the shared musical domain foundation for INTENT and future applications.
 
-Music-core model properties and nested arrays are readonly in TypeScript. Pure project, track and region editing operations require valid project snapshots, validate only operation inputs and local invariants, and structurally share unchanged values. Moving a region changes only its project-relative start tick; note timing remains region-relative. Overlapping regions are allowed. Callers must treat supplied model objects as immutable; readonly types do not freeze runtime objects. External data boundaries must validate incoming data and establish ownership before exposing it as a project. Editing operations do not deep-clone or freeze project data.
+It contains strict TypeScript data types, musical timing utilities, and pure editing operations for projects, tracks, MIDI regions, and notes.
+
+Existing MIDI Shift transformation algorithms have not yet been migrated into music-core.
+
+### Musical data model
+
+The musical hierarchy consists of projects containing tracks, tracks containing MIDI regions, and regions containing notes.
+
+Musical timing uses integer ticks at a resolution of 960 pulses per quarter note (PPQ). Region positions are project-relative, while note positions are region-relative.
+
+The current model supports a project-level tempo and time signature. Tempo maps and more advanced timing structures remain future extensions.
+
+### Validation and immutable snapshots
+
+Music-core model properties and nested arrays are readonly in TypeScript.
+
+Editing operations require valid project snapshots, validate operation inputs and local invariants, and structurally share unchanged values. No-op operations preserve the original project reference.
+
+Moving a region changes only its project-relative start tick. Contained note timing remains region-relative. Overlapping regions are allowed.
+
+Callers must treat supplied model objects as immutable. TypeScript readonly properties do not freeze runtime objects.
+
+External data boundaries must validate incoming data and establish ownership before exposing it as a project. Internal editing operations do not repeatedly validate, deep-clone, or freeze entire projects.
+
+This approach avoids unnecessary traversal and allocation while preserving predictable state transitions.
 
 ### Non-destructive region boundaries
 
-Notes may extend beyond their containing region's duration. A region's start and duration define its visible extent; notes outside that extent remain stored and can become visible again when the region is extended. Current music-core editing preserves note data but does not implement region-aware playback or export.
+Notes may extend beyond their containing region's duration. A region's start and duration define its visible extent; notes outside that extent remain stored and can become visible again when the region is extended.
 
-Intended future playback must play only the portion inside the region and release active notes at the region end, including sustained notes. Intended MIDI export must likewise represent the region-visible portion, clipping note-offs at the boundary without changing the stored notes. Neither behavior is currently implemented.
+Current music-core editing preserves note data but does not implement region-aware playback or export.
+
+Future playback must play only the portion inside the region and release active notes at the region end, including sustained notes.
+
+Future MIDI export must likewise represent the region-visible portion, clipping note-offs at the boundary without changing stored notes.
+
+Neither playback nor export behavior is currently implemented in music-core.
+
+## INTENT
+
+INTENT lives in [apps/intent](../apps/intent/) as the `@ian/intent` npm workspace.
+
+INTENT is intended to become a browser-based digital audio workstation that integrates computational music research directly into creative workflows.
+
+The current implementation consists of the application foundation and framework-independent project state management. A functional timeline, piano roll, audio engine, and integrated computational tools have not yet been implemented.
+
+### Application architecture
+
+INTENT separates musical domain logic, project state management, user interface state, and audio processing.
+
+The intended responsibility boundaries are:
+
+- Music-core defines musical data and pure editing operations.
+- The project store manages musical project snapshots and editing history.
+- React manages presentation, user interactions, and transient interface state.
+- A future audio engine manages transport, scheduling, and playback independently of React rendering.
+
+The user interface should consume project state through explicit interfaces rather than directly mutating musical data.
 
 ### Project state management
 
 INTENT uses a synchronous, framework-independent project store that manages immutable project snapshots and exposes a subscription-based interface.
 
-The store delegates musical editing to music-core and notifies subscribers only when the project reference changes. Failed editing operations leave the current snapshot unchanged.
+The store accepts project operations, typically implemented through music-core, and notifies subscribers after successful state transitions. No-op editing operations preserve the current snapshot and do not notify subscribers.
+
+Failed editing operations leave the current snapshot and history unchanged.
 
 Subscriber failures are isolated and reported through an injectable error handler. A failing subscriber does not invalidate a committed state transition or prevent subsequent subscribers from being notified under normal error-reporting conditions.
 
-Reentrant updates are explicitly prohibited during operation execution and subscriber notification. This maintains predictable state transitions and notification ordering while simplifying future undo/redo integration.
+### Reentrancy protection
 
-Queued updates were considered but would complicate the synchronous return contract. Unrestricted reentrant updates were rejected because of inconsistent snapshot observation and potential recursive update cycles.
+Reentrant mutations are explicitly prohibited during operation execution and subscriber notification.
 
-Subscribers observe project changes rather than synchronously initiate additional edits.
+Editing, undo, and redo share a common mutation guard. The guard is released after successful, failed, and no-op mutations.
 
-## Longer-term options
+This maintains predictable state transitions, consistent notification ordering, and coherent editing history.
 
-- **INTENT** could live in `apps/intent/` as a separate React application. Design a project model with stable event identities, clips, beat-relative timing, tempo maps and reversible edits. Use adapters for MIDI Shift data.
-- **Audio** should have a browser-local transport and scheduler independent of React and server availability. Evaluate AudioWorklet or WebAssembly against measured needs. Share an engine only when its responsibilities stabilize.
-- **IAN** could host its public site in `apps/ian-web/` with an independent build and deployment.
-- **Department of Music** experiments could use Python under `research/department-of-music/` with a locked environment, scripts, notebooks and permitted fixtures. Compare implementations through versioned data and documented tolerances.
-- **ASP.NET Core** could support optional services such as project synchronization under `services/ian-api/` if required. Use explicit API contracts and NuGet. Keep Python and .NET dependency management separate from npm.
+Queued mutations were considered but would complicate the synchronous return contract. Unrestricted reentrant mutations were rejected because of inconsistent snapshot observation and potential recursive update cycles.
 
-See the [roadmap](ROADMAP.md) for the checks that govern each transition.\
+Subscribers observe project changes rather than synchronously initiate additional mutations.
+
+### Undo and redo history
+
+INTENT implements snapshot-based undo and redo using two LIFO (Last In, First Out) stacks representing past and future project states. The current project snapshot represents the present state.
+
+Successful editing operations preserve the previous snapshot in the past stack and invalidate redo history.
+
+Undo transfers the current snapshot to the future stack and restores the most recent past snapshot. Redo transfers the current snapshot to the past stack and restores the most recent future snapshot.
+
+Failed operations, no-op edits, and unavailable undo or redo operations leave history unchanged.
+
+Immutable project snapshots and structural sharing allow historical states to retain unchanged musical data by reference rather than duplicating entire projects.
+
+History transitions are completed before subscribers are notified, ensuring that subscribers observe consistent project state and history availability.
+
+Snapshot-based history was selected over inverse-command history to simplify implementation and restore exact previous project states without requiring inverse logic for every musical editing operation.
+
+History is currently unlimited. Bounded history, memory management, and grouping continuous editing interactions into individual undoable actions are deferred until editor interaction patterns are established.
+
+## Future architecture
+
+### Audio engine
+
+INTENT should use a browser-local audio engine with transport, scheduling, and playback responsibilities independent of React rendering and server availability.
+
+The audio engine should maintain its own playback state and use the audio clock as the authoritative source for playback timing.
+
+Evaluate AudioWorklet and WebAssembly against measured performance requirements. Extract a shared audio package only when its responsibilities and interfaces stabilize.
+
+### MIDI interoperability
+
+A dedicated MIDI I/O package may provide adapters between MIDI files and the shared musical data model.
+
+The package should own parsing, serialization, external data validation, library-specific conventions, unit conversion, and documented fidelity limitations.
+
+### Computational music research
+
+Department of Music experiments may use Python under `research/department-of-music/` with a locked environment, scripts, notebooks, and permitted fixtures.
+
+Research implementations should be evaluated using reproducible experiments, versioned data, and documented tolerances.
+
+Validated computational techniques may be integrated into INTENT as native creative tools rather than disconnected research demonstrations.
+
+### Public website
+
+The Institute of Applied Noise may host its public website in `apps/ian-web/` with an independent build and deployment.
+
+The website should communicate research, document experiments, present products, and support interactive research demonstrations where appropriate.
+
+### Backend services
+
+ASP.NET Core may support optional services under `services/ian-api/` when concrete requirements emerge, such as project synchronization, authentication, collaboration, or remote computational processing.
+
+Backend services should expose explicit API contracts and use NuGet for dependency management.
+
+Core musical editing and real-time playback should remain browser-local and should not depend on server availability.
+
+Keep Python and .NET dependency management separate from npm.
+
+## Roadmap
+
+See the [roadmap](ROADMAP.md) for the development phases and validation requirements governing each architectural transition.
