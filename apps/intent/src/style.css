@@ -17,12 +17,12 @@ body {
 }
 
 .intent-shell {
-  display: grid;
+  display: flex;
   min-height: 100vh;
-  align-content: center;
-  justify-items: start;
+  flex-direction: column;
+  align-items: stretch;
   gap: 1rem;
-  padding: clamp(2rem, 8vw, 8rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
 }
 
 .intent-mark {
@@ -36,7 +36,7 @@ body {
 h1 {
   max-width: 14ch;
   margin: 0;
-  font-size: clamp(2.5rem, 8vw, 6.5rem);
+  font-size: clamp(2rem, 5vw, 4rem);
   font-weight: 500;
   letter-spacing: -0.06em;
   line-height: 0.98;
@@ -70,4 +70,203 @@ h1 {
 .intent-history button:focus-visible {
   outline: 2px solid #c6a77a;
   outline-offset: 2px;
+}
+
+.arrangement-workspace {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.arrangement-toolbar {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.workspace-kicker,
+.workspace-meter {
+  margin: 0;
+}
+
+.workspace-kicker {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.workspace-meter,
+.zoom-control output {
+  color: #a6a49e;
+  font-size: 0.75rem;
+}
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #c9c6bf;
+  font-size: 0.75rem;
+}
+
+.zoom-control input {
+  width: 8rem;
+  accent-color: #c6a77a;
+}
+
+.zoom-control output {
+  min-width: 7rem;
+  text-align: right;
+}
+
+.arrangement-scroll {
+  height: clamp(20rem, 55vh, 42rem);
+  min-height: 18rem;
+  overflow: auto;
+  border: 1px solid #343330;
+  border-radius: 0.35rem;
+  background: #151514;
+  scrollbar-color: #555149 #1a1917;
+}
+
+.arrangement-grid {
+  display: grid;
+  width: calc(12rem + var(--timeline-width));
+  min-width: 100%;
+  grid-template-columns: 12rem var(--timeline-width);
+  grid-auto-rows: auto;
+}
+
+.timeline-corner,
+.timeline-ruler {
+  position: sticky;
+  top: 0;
+  height: 3.5rem;
+  border-bottom: 1px solid #44413c;
+  background: #1d1c19;
+}
+
+.timeline-corner {
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: end;
+  padding: 0.65rem 0.9rem;
+  color: #a6a49e;
+  border-right: 1px solid #44413c;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.timeline-ruler {
+  z-index: 2;
+  overflow: hidden;
+  background-image:
+    linear-gradient(to right, #59554e 1px, transparent 1px),
+    linear-gradient(to right, #373530 1px, transparent 1px);
+  background-size:
+    var(--bar-width) 100%,
+    var(--beat-width) 100%;
+}
+
+.timeline-bar-label {
+  position: absolute;
+  top: 0.35rem;
+  height: 100%;
+  color: #d5d1c9;
+  font-size: 0.68rem;
+}
+
+.timeline-bar-label > span {
+  position: absolute;
+  top: 0;
+  left: 0.35rem;
+}
+
+.timeline-beat-labels {
+  position: absolute;
+  top: 1.6rem;
+  left: 0;
+  right: 0;
+  color: #807c74;
+  font-size: 0.6rem;
+}
+
+.timeline-beat-labels span {
+  position: absolute;
+  transform: translateX(0.25rem);
+}
+
+.track-header {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  min-height: 5.75rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.8rem 0.9rem;
+  border-right: 1px solid #44413c;
+  border-bottom: 1px solid #343330;
+  background: #1a1917;
+  font-size: 0.85rem;
+}
+
+.track-header small {
+  color: #89857d;
+  font-size: 0.67rem;
+}
+
+.arrangement-lane {
+  position: relative;
+  min-height: 5.75rem;
+  border-bottom: 1px solid #343330;
+  background-color: #151514;
+  background-image:
+    linear-gradient(to right, #49453e 1px, transparent 1px),
+    linear-gradient(to right, #292824 1px, transparent 1px);
+  background-size:
+    var(--bar-width) 100%,
+    var(--beat-width) 100%;
+}
+
+.timeline-region {
+  position: absolute;
+  top: 0.8rem;
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  height: 4.1rem;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 0.7rem;
+  border: 1px solid #a88452;
+  border-radius: 0.3rem;
+  color: #f4e3c6;
+  background: linear-gradient(110deg, #5b4934, #3e362b);
+  box-shadow: inset 3px 0 #c6a77a;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 680px) {
+  .arrangement-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .zoom-control {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .zoom-control output {
+    text-align: left;
+  }
 }

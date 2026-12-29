@@ -1,5 +1,6 @@
 import { PPQ } from '@ian/music-core'
 import { useProject } from './state/useProject'
+import { ArrangementWorkspace } from './timeline/ArrangementWorkspace'
 import type { ProjectStore } from './state/projectStore'
 
 export default function App({ store }: { store: ProjectStore }) {
@@ -20,6 +21,7 @@ export default function App({ store }: { store: ProjectStore }) {
           Redo
         </button>
       </div>
+      <ArrangementWorkspace project={project} />
     </main>
   )
 }

@@ -1,13 +1,11 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { createProject } from '@ian/music-core'
 import App from './App'
+import { createDemoProject } from './demoProject'
 import { createProjectStore } from './state/projectStore'
 import './style.css'
 
-const projectStore = createProjectStore(
-  createProject({ id: 'intent-project', name: 'INTENT.01' }),
-)
+const projectStore = createProjectStore(createDemoProject())
 
 const rootElement = document.getElementById('root')
 
