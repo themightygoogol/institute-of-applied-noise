@@ -3,6 +3,7 @@ import { PPQ } from '@ian/music-core'
 import { pixelsPerBar, pixelsPerBeat, tickRangeToPixels } from './coordinates'
 import type { CSSProperties } from 'react'
 import type { MidiRegion, Project } from '@ian/music-core'
+import type { EditorSnapshot, EditorStore } from '../state/editorStore'
 
 const DEFAULT_ZOOM = 88
 const MIN_ZOOM = 44
@@ -12,6 +13,8 @@ const MAX_RULER_LABELS = 160
 
 interface ArrangementWorkspaceProps {
   project: Project
+  editor: EditorSnapshot
+  editorStore: EditorStore
 }
 
 function TimelineRuler({
@@ -64,10 +67,16 @@ function TimelineRuler({
 
 function RegionBlock({
   region,
+  trackId,
+  selected,
+  editorStore,
   zoom,
   timelineWidth,
 }: {
   region: MidiRegion
+  trackId: string
+  selected: boolean
+  editorStore: EditorStore
   zoom: number
   timelineWidth: number
 }) {
@@ -78,9 +87,18 @@ function RegionBlock({
   )
 
   return (
-    <div
-      className="timeline-region"
+    <button
+      type="button"
+      className={`timeline-region${selected ? ' is-selected' : ''}`}
       data-region-id={region.id}
+      aria-pressed={selected}
+      aria-label={`${region.name}, ${selected ? 'selected' : 'not selected'}`}
+      onClick={(event) => {
+        event.stopPropagation()
+        const reference = { trackId, regionId: region.id }
+        if (event.shiftKey) editorStore.toggleRegion(reference)
+        else editorStore.selectRegion(reference)
+      }}
       style={{
         left: geometry.start,
         right: timelineWidth - geometry.end,
@@ -88,11 +106,15 @@ function RegionBlock({
       title={`${region.name} · ${region.durationTicks} ticks`}
     >
       {region.name}
-    </div>
+    </button>
   )
 }
 
-export function ArrangementWorkspace({ project }: ArrangementWorkspaceProps) {
+export function ArrangementWorkspace({
+  project,
+  editor,
+  editorStore,
+}: ArrangementWorkspaceProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
   const { numerator, denominator } = project.timeSignature
   const beatWidth = pixelsPerBeat(zoom, denominator)
@@ -157,19 +179,37 @@ export function ArrangementWorkspace({ project }: ArrangementWorkspaceProps) {
           />
           {project.tracks.map((track) => (
             <Fragment key={track.id}>
-              <div className="track-header" data-track-id={track.id}>
+              <button
+                type="button"
+                className={`track-header${editor.activeTrackId === track.id ? ' is-active' : ''}`}
+                data-track-id={track.id}
+                aria-pressed={editor.activeTrackId === track.id}
+                onClick={() => editorStore.activateTrack(track.id)}
+              >
                 <span>{track.name}</span>
                 <small>{track.regions.length} regions</small>
-              </div>
+              </button>
               <div
                 className="arrangement-lane"
                 data-track-id={track.id}
                 aria-label={`${track.name} arrangement lane`}
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) {
+                    editorStore.clearRegionSelection()
+                  }
+                }}
               >
                 {track.regions.map((region) => (
                   <RegionBlock
                     key={region.id}
                     region={region}
+                    trackId={track.id}
+                    selected={editor.selectedRegions.some(
+                      (selection) =>
+                        selection.trackId === track.id &&
+                        selection.regionId === region.id,
+                    )}
+                    editorStore={editorStore}
                     zoom={zoom}
                     timelineWidth={timelineWidth}
                   />

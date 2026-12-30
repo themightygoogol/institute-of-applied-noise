@@ -1,10 +1,25 @@
+import { useEffect } from 'react'
 import { PPQ } from '@ian/music-core'
 import { useProject } from './state/useProject'
 import { ArrangementWorkspace } from './timeline/ArrangementWorkspace'
 import type { ProjectStore } from './state/projectStore'
+import { useEditor } from './state/useEditor'
+import { coordinateEditorWithProject } from './state/editorStore'
+import type { EditorStore } from './state/editorStore'
 
-export default function App({ store }: { store: ProjectStore }) {
+export default function App({
+  store,
+  editorStore,
+}: {
+  store: ProjectStore
+  editorStore: EditorStore
+}) {
+  useEffect(
+    () => coordinateEditorWithProject(store, editorStore),
+    [store, editorStore],
+  )
   const { project, canUndo, canRedo, undo, redo } = useProject(store)
+  const editor = useEditor(editorStore)
 
   return (
     <main className="intent-shell">
@@ -21,7 +36,11 @@ export default function App({ store }: { store: ProjectStore }) {
           Redo
         </button>
       </div>
-      <ArrangementWorkspace project={project} />
+      <ArrangementWorkspace
+        project={project}
+        editor={editor}
+        editorStore={editorStore}
+      />
     </main>
   )
 }

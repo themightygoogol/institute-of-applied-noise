@@ -3,13 +3,19 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { addTrack } from '@ian/music-core'
 import { createDemoProject } from '../demoProject'
+import { createEditorStore } from '../state/editorStore'
 import { ArrangementWorkspace } from './ArrangementWorkspace'
 
 describe('ArrangementWorkspace', () => {
   it('renders deterministic track and region snapshots on the aligned timeline grid', () => {
     const project = createDemoProject()
+    const editorStore = createEditorStore()
     const markup = renderToString(
-      createElement(ArrangementWorkspace, { project }),
+      createElement(ArrangementWorkspace, {
+        project,
+        editor: editorStore.getSnapshot(),
+        editorStore,
+      }),
     )
 
     expect(createDemoProject()).toEqual(project)
@@ -27,6 +33,7 @@ describe('ArrangementWorkspace', () => {
 
   it('keeps each header beside its lane with enough tracks to require vertical scrolling', () => {
     let project = createDemoProject()
+    const editorStore = createEditorStore()
     for (let index = 0; index < 16; index += 1) {
       project = addTrack(project, {
         id: `track-extra-${index}`,
@@ -35,7 +42,11 @@ describe('ArrangementWorkspace', () => {
       })
     }
     const markup = renderToString(
-      createElement(ArrangementWorkspace, { project }),
+      createElement(ArrangementWorkspace, {
+        project,
+        editor: editorStore.getSnapshot(),
+        editorStore,
+      }),
     )
 
     const headerIndex = markup.indexOf(
@@ -47,5 +58,25 @@ describe('ArrangementWorkspace', () => {
 
     expect(headerIndex).toBeGreaterThanOrEqual(0)
     expect(laneIndex).toBeGreaterThan(headerIndex)
+  })
+
+  it('renders region selection and active track with native buttons', () => {
+    const project = createDemoProject()
+    const editorStore = createEditorStore()
+    editorStore.selectRegion({
+      trackId: 'track-lead',
+      regionId: 'region-theme',
+    })
+    const markup = renderToString(
+      createElement(ArrangementWorkspace, {
+        project,
+        editor: editorStore.getSnapshot(),
+        editorStore,
+      }),
+    )
+
+    expect(markup).toContain('class="track-header is-active"')
+    expect(markup).toContain('class="timeline-region is-selected"')
+    expect(markup).toContain('aria-pressed="true"')
   })
 })

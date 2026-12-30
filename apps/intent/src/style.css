@@ -211,10 +211,31 @@ h1 {
   justify-content: center;
   gap: 0.35rem;
   padding: 0.8rem 0.9rem;
-  border-right: 1px solid #44413c;
-  border-bottom: 1px solid #343330;
   background: #1a1917;
   font-size: 0.85rem;
+  color: inherit;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.track-header.is-active {
+  background: #30302c;
+  box-shadow: inset 3px 0 #c6a77a;
+}
+
+.track-header.is-active > span {
+  font-weight: 600;
+}
+
+.track-header:focus-visible,
+.timeline-region:focus-visible {
+  outline: 2px solid #e0bd87;
+  outline-offset: -2px;
+  z-index: 2;
 }
 
 .track-header small {
@@ -245,14 +266,23 @@ h1 {
   align-items: center;
   overflow: hidden;
   padding: 0 0.7rem;
-  border: 1px solid #a88452;
-  border-radius: 0.3rem;
-  color: #f4e3c6;
-  background: linear-gradient(110deg, #5b4934, #3e362b);
-  box-shadow: inset 3px 0 #c6a77a;
+  border: 1px solid #796244;
+  color: #e0d0b8;
+  background: #40372b;
+  box-shadow: inset 3px 0 #a88452;
   font-size: 0.75rem;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.timeline-region.is-selected {
+  border-color: #f0d3a2;
+  color: #fff5e3;
+  background: #957344;
+  box-shadow: inset 3px 0 #f5d8a5;
 }
 
 @media (max-width: 680px) {
