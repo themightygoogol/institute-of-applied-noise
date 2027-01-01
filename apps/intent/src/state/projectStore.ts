@@ -1,13 +1,25 @@
 import type { Project } from '@ian/music-core'
+import type { EditorSnapshot } from './editorStore'
 
 export type ProjectOperation = (project: Project) => Project
+export interface ProjectTransactionSelection {
+  readonly before: EditorSnapshot
+  readonly after: EditorSnapshot
+}
 export type ProjectStoreListener = () => void
 export type ProjectStoreErrorHandler = (error: unknown) => void
 
 export interface ProjectStore {
   getSnapshot(): Project
   subscribe(listener: ProjectStoreListener): () => void
-  update(operation: ProjectOperation): Project
+  update(
+    operation: ProjectOperation,
+    selection?: ProjectTransactionSelection,
+  ): Project
+  bindSelection(
+    getSnapshot: () => EditorSnapshot,
+    restore: (snapshot: EditorSnapshot) => void,
+  ): () => void
   undo(): Project
   redo(): Project
   canUndo(): boolean
@@ -20,10 +32,17 @@ export function createProjectStore(
   onListenerError: ProjectStoreErrorHandler = console.error,
 ): ProjectStore {
   let snapshot = initialProject
-  const past: Project[] = []
-  const future: Project[] = []
+  interface HistoryEntry {
+    readonly beforeProject: Project
+    readonly afterProject: Project
+    readonly selection?: ProjectTransactionSelection
+  }
+  const past: HistoryEntry[] = []
+  const future: HistoryEntry[] = []
   const listeners = new Set<ProjectStoreListener>()
   let isUpdating = false
+  let getSelection: (() => EditorSnapshot) | undefined
+  let restoreSelection: ((selection: EditorSnapshot) => void) | undefined
 
   function notifyListeners(): void {
     for (const listener of [...listeners]) {
@@ -63,15 +82,40 @@ export function createProjectStore(
       return () => listeners.delete(listener)
     },
 
-    update(operation) {
+    bindSelection(getSnapshot, restore) {
+      getSelection = getSnapshot
+      restoreSelection = restore
+      return () => {
+        if (getSelection === getSnapshot && restoreSelection === restore) {
+          getSelection = undefined
+          restoreSelection = undefined
+        }
+      }
+    },
+
+    update(operation, selection) {
       return executeMutation(() => {
-        const nextProject = operation(snapshot)
+        let nextProject: Project
+        try {
+          nextProject = operation(snapshot)
+        } catch (error) {
+          if (selection) restoreSelection?.(selection.before)
+          throw error
+        }
 
         if (nextProject === snapshot) {
           return snapshot
         }
 
-        past.push(snapshot)
+        past.push({
+          beforeProject: snapshot,
+          afterProject: nextProject,
+          selection:
+            selection ??
+            (getSelection
+              ? { before: getSelection(), after: getSelection() }
+              : undefined),
+        })
         future.length = 0
 
         snapshot = nextProject
@@ -82,14 +126,15 @@ export function createProjectStore(
 
     undo() {
       return executeMutation(() => {
-        const previousProject = past.pop()
+        const entry = past.pop()
 
-        if (previousProject === undefined) {
+        if (entry === undefined) {
           return snapshot
         }
 
-        future.push(snapshot)
-        snapshot = previousProject
+        future.push(entry)
+        snapshot = entry.beforeProject
+        if (entry.selection) restoreSelection?.(entry.selection.before)
 
         notifyListeners()
         return snapshot
@@ -98,14 +143,15 @@ export function createProjectStore(
 
     redo() {
       return executeMutation(() => {
-        const nextProject = future.pop()
+        const entry = future.pop()
 
-        if (nextProject === undefined) {
+        if (entry === undefined) {
           return snapshot
         }
 
-        past.push(snapshot)
-        snapshot = nextProject
+        past.push(entry)
+        snapshot = entry.afterProject
+        if (entry.selection) restoreSelection?.(entry.selection.after)
 
         notifyListeners()
         return snapshot

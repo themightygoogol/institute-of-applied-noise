@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { addTrack, createProject, renameTrack } from '@ian/music-core'
 import { createProjectStore } from './projectStore'
+import { createEditorStore } from './editorStore'
 import type { MidiTrack } from '@ian/music-core'
 import type { ProjectStoreErrorHandler } from './projectStore'
 
@@ -514,5 +515,59 @@ describe('createProjectStore', () => {
 
     expect(redoneProject).toBe(editedProject)
     expect(store.getSnapshot()).toBe(editedProject)
+  })
+
+  it('restores transaction-associated selections through successive undo and redo', () => {
+    const { initialProject, store } = createStore()
+    const editor = createEditorStore()
+    const initialSelection = editor.getSnapshot()
+    const selectionA = {
+      activeTrackId: 'track-1',
+      selectedRegions: [{ trackId: 'track-1', regionId: 'region-1' }],
+    }
+    const selectionB = {
+      activeTrackId: 'track-1',
+      selectedRegions: [{ trackId: 'track-1', regionId: 'region-2' }],
+    }
+    store.bindSelection(editor.getSnapshot, editor.restore)
+    const firstProject = store.update(
+      (project) => renameTrack(project, track.id, 'First edit'),
+      { before: initialSelection, after: selectionA },
+    )
+    editor.restore(selectionA)
+    const secondProject = store.update(
+      (project) => renameTrack(project, track.id, 'Second edit'),
+      { before: selectionA, after: selectionB },
+    )
+    editor.restore(selectionB)
+    editor.clearRegionSelection()
+
+    expect(store.undo()).toBe(firstProject)
+    expect(editor.getSnapshot()).toEqual(selectionA)
+    expect(store.undo()).toBe(initialProject)
+    expect(editor.getSnapshot()).toEqual(initialSelection)
+    expect(store.redo()).toBe(firstProject)
+    expect(editor.getSnapshot()).toEqual(selectionA)
+    expect(store.redo()).toBe(secondProject)
+    expect(editor.getSnapshot()).toEqual(selectionB)
+  })
+
+  it('restores the before selection when a transaction operation fails', () => {
+    const { store } = createStore()
+    const editor = createEditorStore()
+    const before = editor.getSnapshot()
+    const after = { activeTrackId: 'track-1', selectedRegions: [] }
+    store.bindSelection(editor.getSnapshot, editor.restore)
+    editor.activateTrack('track-1')
+    expect(() =>
+      store.update(
+        () => {
+          throw new Error('failed edit')
+        },
+        { before, after },
+      ),
+    ).toThrow('failed edit')
+    expect(editor.getSnapshot()).toEqual(before)
+    expect(store.canUndo()).toBe(false)
   })
 })

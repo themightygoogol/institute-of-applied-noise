@@ -21,6 +21,7 @@ export interface EditorStore {
   toggleRegion(region: RegionReference): EditorSnapshot
   clearRegionSelection(): EditorSnapshot
   reconcile(project: Project): EditorSnapshot
+  restore(snapshot: EditorSnapshot): EditorSnapshot
 }
 
 function sameRegion(left: RegionReference, right: RegionReference): boolean {
@@ -106,6 +107,23 @@ export function createEditorStore(
       }
 
       return publish({ ...snapshot, selectedRegions: [] })
+    },
+
+    restore(nextSnapshot) {
+      if (
+        nextSnapshot.activeTrackId === snapshot.activeTrackId &&
+        nextSnapshot.selectedRegions.length ===
+          snapshot.selectedRegions.length &&
+        nextSnapshot.selectedRegions.every((region, index) =>
+          sameRegion(region, snapshot.selectedRegions[index]!),
+        )
+      ) {
+        return snapshot
+      }
+      return publish({
+        activeTrackId: nextSnapshot.activeTrackId,
+        selectedRegions: [...nextSnapshot.selectedRegions],
+      })
     },
 
     reconcile(project) {

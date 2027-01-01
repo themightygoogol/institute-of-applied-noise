@@ -26,6 +26,8 @@ export interface MidiRegion {
   readonly startTick: number
   /** Duration in integer ticks, greater than zero. */
   readonly durationTicks: number
+  /** Signed source-timeline offset at the visible left boundary; omitted means zero. */
+  readonly sourceOffsetTicks?: number
   readonly notes: readonly Note[]
 }
 
@@ -33,6 +35,14 @@ export interface MidiTrack {
   readonly id: string
   readonly name: string
   readonly regions: readonly MidiRegion[]
+  /** Zero-based General MIDI program, omitted for legacy/unassigned tracks. */
+  readonly program?: number
+  /** Percussion uses a channel role, not a melodic program assignment. */
+  readonly percussion?: boolean
+  /** Persisted UI palette preference; omitted means automatic family colour. */
+  readonly colorPreference?:
+    | { readonly mode: 'auto' }
+    | { readonly mode: 'manual'; readonly paletteId: string }
 }
 
 export interface Project {

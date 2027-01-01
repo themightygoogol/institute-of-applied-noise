@@ -20,6 +20,8 @@ export {
   renameTrack,
   updateNotePitch,
   updateNoteVelocity,
+  updateTrack,
+  updateRegion,
 } from './editing'
 export type { CreateProjectOptions } from './editing'
 export type { MidiRegion, MidiTrack, Note, Project } from './types'

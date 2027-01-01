@@ -7,13 +7,24 @@ export function createDemoProject() {
     bpm: 112,
   })
 
-  project = addTrack(project, { id: 'track-drums', name: 'Drums', regions: [] })
+  project = addTrack(project, {
+    id: 'track-drums',
+    name: 'Drums',
+    regions: [],
+    percussion: true,
+  })
   project = addTrack(project, {
     id: 'track-harmony',
     name: 'Harmony',
     regions: [],
+    program: 48,
   })
-  project = addTrack(project, { id: 'track-lead', name: 'Lead', regions: [] })
+  project = addTrack(project, {
+    id: 'track-lead',
+    name: 'Lead',
+    regions: [],
+    program: 80,
+  })
 
   project = addRegion(project, 'track-drums', {
     id: 'region-groove-a',

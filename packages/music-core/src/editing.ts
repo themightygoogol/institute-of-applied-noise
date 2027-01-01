@@ -51,6 +51,24 @@ function validateTrack(track: MidiTrack): void {
   if (!Array.isArray(track.regions)) {
     throw new TypeError('Track regions must be an array.')
   }
+  if (
+    track.program !== undefined &&
+    (!Number.isSafeInteger(track.program) ||
+      track.program < 0 ||
+      track.program > 127)
+  ) {
+    throw new RangeError(
+      'General MIDI program must be an integer from 0 through 127.',
+    )
+  }
+  if (track.percussion && track.program !== undefined) {
+    throw new RangeError(
+      'Percussion tracks do not use melodic program assignments.',
+    )
+  }
+  if (track.colorPreference?.mode === 'manual') {
+    validateText(track.colorPreference.paletteId, 'Track palette ID')
+  }
 }
 
 function validateTick(value: number, name: string): void {
@@ -104,6 +122,11 @@ function validateRegion(region: MidiRegion): void {
   validateText(region.name, 'Region name')
   validateTick(region.startTick, 'Region start tick')
   validateDuration(region.durationTicks, 'Region duration')
+  if (region.sourceOffsetTicks !== undefined) {
+    if (!Number.isSafeInteger(region.sourceOffsetTicks)) {
+      throw new RangeError('Region source offset must be a safe integer.')
+    }
+  }
   if (!Array.isArray(region.notes)) {
     throw new TypeError('Region notes must be an array.')
   }
@@ -203,6 +226,45 @@ export function addTrack(project: Project, track: MidiTrack): Project {
   }
 
   return { ...project, tracks: [...project.tracks, track] }
+}
+
+/** Replace a track with an updated immutable configuration. */
+export function updateTrack(project: Project, track: MidiTrack): Project {
+  validateTrack(track)
+  const index = findTrackIndex(project, track.id)
+  if (project.tracks[index] === track) return project
+  return {
+    ...project,
+    tracks: project.tracks.map((existing, current) =>
+      current === index ? track : existing,
+    ),
+  }
+}
+
+/** Replace an addressed region while retaining its scoped identity. */
+export function updateRegion(
+  project: Project,
+  trackId: string,
+  region: MidiRegion,
+): Project {
+  validateRegion(region)
+  const trackIndex = findTrackIndex(project, trackId)
+  const track = project.tracks[trackIndex]
+  const regionIndex = findRegionIndex(track, region.id)
+  if (track.regions[regionIndex] === region) return project
+  return {
+    ...project,
+    tracks: project.tracks.map((existingTrack, index) =>
+      index === trackIndex
+        ? {
+            ...existingTrack,
+            regions: existingTrack.regions.map((existing, current) =>
+              current === regionIndex ? region : existing,
+            ),
+          }
+        : existingTrack,
+    ),
+  }
 }
 
 /** Return a valid project without the identified track. */

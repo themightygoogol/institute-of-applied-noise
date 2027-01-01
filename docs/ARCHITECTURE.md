@@ -117,7 +117,7 @@ INTENT lives in [apps/intent](../apps/intent/) as the `@ian/intent` npm workspac
 
 INTENT is intended to become a browser-based digital audio workstation that integrates computational music research directly into creative workflows.
 
-The current implementation consists of the application foundation and framework-independent project state management. A functional timeline, piano roll, audio engine, and integrated computational tools have not yet been implemented.
+The current implementation includes framework-independent project and editor stores, an interactive MIDI arrangement editor, and a curated General MIDI catalogue. Piano roll editing, audio processing, and integrated computational tools have not yet been implemented.
 
 ### Application architecture
 
@@ -154,15 +154,47 @@ Selection uses identifiers rather than musical object references. Immutable proj
 
 Musical project state, editor selection state, and viewport state have separate owners. The project store owns musical snapshots and undo/redo; the editor store owns selection and active track; the arrangement component owns its zoom and scroll viewport. Selection-only changes do not modify the project or create musical history entries. The application passes both stores explicitly. An effect-scoped coordinator subscribes to completed project transitions, reconciles selection, and returns its unsubscribe function on cleanup. Reconciliation filters missing region and track identifiers while preserving valid identifiers across immutable object replacement. It therefore also runs after project undo and redo. A removed selection is discarded; restoring transaction-associated selection on undo/redo is a future requirement described below.
 
-`useEditor` subscribes to stable editor snapshots with `useSyncExternalStore`. No context/provider or module-level store singleton is needed for the current root. The existing project store contract and music-core remain unchanged.
+`useEditor` subscribes to stable editor snapshots with `useSyncExternalStore`. No context/provider or module-level store singleton is needed for the current root. The project store history contract has since been extended for selection-aware musical transactions as described below; music-core remains independent of editor state.
 
-**Planned: multi-region manipulation.** Selected regions should act as a temporary collection of independently editable musical objects, not a permanent group. Future movement should affect only selected regions except where explicitly defined overlap resolution applies, preserve relative temporal distances, support selection across tracks, and commit as one atomic musical transaction reversible by one undo.
+**Current arrangement editing:** The HTML/CSS arrangement uses native track and region buttons with explicit state. Regions inherit track-family colour or a persisted manual palette ID. Track instrument assignments use optional zero-based General MIDI program fields so legacy projects remain valid; percussion is represented as a separate role and omits melodic program assignment. The independent INTENT catalogue contains the complete 128 melodic programs in 16 families. Assignment configures musical data only and does not provide synthesis or playback. Twelve muted palette entries use fixed region fill and selected fill colours, keeping the leading edge and selection emphasis independent of timeline geometry.
 
-**Planned: non-destructive drag previews.** A future drag should retain an original-position outline as a spatial reference, show temporary destination previews, and preview any resulting overlap trimming. The project remains unchanged until release, when the gesture commits as one immutable project update. Escape cancels without changing project state or history. The original-position outline disappears after commit or cancellation.
+Track configuration, region creation, rename, duplication, deletion, horizontal movement, resizing, and supported trimming create project transactions. Snap settings and zoom are editor/view state. Bar snapping follows project meter, beat snapping follows the meter denominator, and eighth/sixteenth options use fixed PPQ subdivisions. Disabled snapping rounds to integer ticks. Multi-region movement computes one shared snapped delta and clamps the whole collection at tick zero.
 
-**Planned: same-track overlap trimming.** When a moved region overlaps the trailing portion of another region on the same track, shorten the affected region to the overlap boundary while preserving its original MIDI notes, including notes beyond the new playable boundary. Structural sharing should retain the original notes array where possible. Moving the overlapping region away does not automatically extend the trimmed region; manually extending it reveals its original content. Future playback and MIDI export must honor playable region boundaries without deleting stored notes. Regions on different tracks remain independent musical layers. Leading-edge overlap, complete coverage, containment, and non-destructive splitting need further design decisions. Overlap resolution is not implemented in the editor foundation.
+The project store history contract now accepts optional before/after editor snapshot metadata for an update. Its single history-entry stacks remain authoritative; project and selection travel together in each entry, so a second synchronized selection history cannot diverge. When an app binds an editor store, ordinary project updates capture its current selection and transaction callers may supply explicit before/after snapshots. The app restores those snapshots as part of undo/redo transitions. A failed operation restores supplied before-selection metadata and leaves history unchanged. This narrow extension is necessary for edits such as creating or deleting selected regions while keeping selection outside `Project`.
 
-**Planned: selection-aware musical history.** Future musical editing transactions must associate before-and-after selection metadata with their corresponding musical snapshots. Undo restores both the transaction's before-state and its selection; redo restores its after-state, including across successive undo and redo operations. Selection-only changes remain outside history, and selection remains outside the musical project model. This should extend the existing immutable project history architecture without changing the musical data boundary. It is not implemented in this milestone.
+The compact application shell gives the workspace the remaining viewport and keeps history controls in the header. Persistent track configuration lives in a dedicated inspector beside the arrangement, rather than a floating form over lanes. This keeps configuration available while editing and makes its ownership clear, at the cost of less arrangement width. Users can hide it or resize it from 220 to 480 CSS pixels and dock it to either side; the arrangement receives all remaining width. Preferences use a versioned, validated browser-local workspace configuration and never enter project snapshots, editor selection, or musical history. Storage failures fall back safely to the default layout.
+
+The inspector follows the active track and includes deferred track-name commit, family/program selection, auto/manual palette selection, and relevant track facts. Unchanged values do not create transactions. Track deletion remains in a compact action menu with confirmation. Track creation also uses the persistent panel so no configuration workflow floats over the arrangement. A keyboard-accessible separator supports arrow-key resizing as well as pointer resizing.
+
+Double-clicking empty lane space creates a one-measure empty region; dragging across empty lane space previews a custom-length region, and a toolbar action creates one at the end of the arrangement on the active track. Region creation, movement, and both resize edges use pointer capture, a four-pixel movement threshold, snapping, temporary destination overlays, and one project commit on release. Cancelling a gesture discards its preview and restores its prior selection. The ruler's Bar and Beat captions live in the sticky timeline corner; ruler, grid, and region positions retain one tick-derived origin. The corner remains stationary during horizontal scroll while the ruler and track headers remain vertically sticky.
+
+Region boundaries are editable without deleting note content. `MidiRegion.sourceOffsetTicks` is an optional signed integer: existing regions omit it and resolve as zero. Notes remain in their original region-local source coordinates. Their absolute timeline position is interpreted as `region.startTick + note.startTick - sourceOffsetTicks`. Moving a region changes its timeline start without rewriting notes or the source offset. Trimming the left edge advances the source offset by the trimmed amount; extending that edge moves the visible start back and reduces the offset, including below zero when extending into source silence. Right-edge trimming changes duration only. Both boundaries can therefore be extended to recover stored content, and unchanged note arrays use structural sharing.
+
+The moving region takes precedence over stationary same-track regions. Overlap into a stationary region's trailing portion shortens its right edge; overlap into its leading portion advances its left edge and source offset. Preview and commit use the same pure placement calculation, and all boundary changes and movement commit atomically. Moving the region away does not restore trimmed boundaries. Tracks remain independent layers. Complete coverage, containment, overlap on both sides, splitting, multiple movers competing to trim the same region, and ripple editing remain unsupported and are rejected with contextual feedback. Playback and MIDI export must later honor each region's visible source window without deleting stored notes.
+
+Resize hit areas are lower-corner zones sized in CSS pixels, with narrow regions split deterministically at their midpoint. The cursor and subtle boundary highlight follow the same hit calculation; the chosen boundary is fixed for the gesture. This follows Fitts's law as a design consideration: larger targets may reduce precision demands, but these expected benefits are hypotheses and have not been validated in user studies. Option/Alt-wheel zoom anchors the musical point beneath the pointer. Cmd/Ctrl plus and minus shortcuts anchor at the visible timeline centre and only apply while the arrangement has focus. The slider uses the same anchor calculation. Zoom remains fractional viewport state and creates no musical history.
+
+The resize cursor uses two mirrored, inline SVG cursors shaped around the corresponding region edge. They are presentation assets with an `ew-resize` fallback; the lower-corner hit zones remain 16 CSS pixels and are independent of zoom. The preview calculation first substitutes the candidate resized region, then checks only actual same-track intersections. A candidate in empty timeline space therefore commits without requiring any overlap operation. This keeps resize semantics independent from overlap handling.
+
+The Add Track action follows the last track row in the sticky header column. Its adjacent timeline cell is an empty layout spacer, not a track or project object, and receives a subtle highlight only while the action is hovered or focused. The sticky ruler corner contains only the Bar and Beat captions. Both labels align with the corresponding ruler rows and remain fixed during horizontal scrolling.
+
+The inspector has explicit Track and Region contexts. A changed active track or region selection determines the default context; a manual context choice applies only while that editor selection identity remains unchanged. Hiding the inspector is independent of selection changes. The Region context shows one region's name, musical start, duration, parent track, and stored note count, or a cross-track selection summary. Duplicate and Delete move into this context while it is active; they remain in the arrangement toolbar when the inspector is hidden or Track context is selected. Rename commits on blur or Enter. This avoids duplicate controls while preserving access to existing actions.
+
+INTENT uses one shared tooltip component for short explanations. It delays pointer and keyboard-focus display by about 300 ms, uses an accessible description on the trigger, and portals its restrained visual surface to `document.body` to avoid panel clipping and stacking contexts. It repositions on viewport and scroll changes, dismisses immediately on pointer leave, and closes during a live drag. Drag displacement, duration, and overlap feedback remain separate live status UI and update without a tooltip delay.
+
+Region duplication and deletion are pure project operations in the timeline editing module, shared by arrangement toolbar and inspector entry points. UI callers still own selection metadata and submit one project-store transaction. Future track and region capabilities should add operations at these boundaries and explicit model data only when a concrete musical requirement needs it; no volume, pan, routing, effects, automation, quantization, transpose, looping, splitting, note editing, or transformation fields are predeclared.
+
+Browser pointer, cursor, wheel, and keyboard interaction behavior has no DOM-driven automated test coverage in this repository. Pure coordinate, preview, model, and history calculations are covered by automated tests; validate the complete interaction paths manually.
+
+The initial workspace configuration is deliberately limited to visibility for the `arrangement` and `track-inspector` panel IDs, one inspector dock side, and inspector width. A generic docking engine was deferred because the current application has one configurable panel and one split; tab groups, nested split trees, drag-and-drop docking, and workspace serialization would add state and interaction complexity without a current consumer. Future per-panel split configuration can extend these IDs without coupling layout to musical data. Future work may add drag-and-drop panel docking, tabbed panel groups, nested split layouts, saved named workspaces, and real piano roll, mixer, instrument/effects, musical analysis, and research panels. These are architectural directions, not current UI placeholders.
+
+**Implemented: multi-region manipulation.** Selected regions act as a temporary collection of independently editable musical objects, not a permanent group. Horizontal movement affects selected regions only, preserves relative temporal distances and track membership, and commits in one atomic musical transaction reversible by one undo. Selection works across tracks. Cross-track dragging is not implemented.
+
+**Implemented: non-destructive direct manipulation.** Region movement retains dashed original-position outlines and temporary destination previews. Drag-to-create previews a new region over empty lane space. Both resize boundaries preview their destination, and supported same-track overlap trims preview affected boundaries. The project remains unchanged until release, when the complete gesture commits as one immutable project update. Escape and pointer cancellation discard previews without changing project state or history. Temporary outlines, destinations, and feedback disappear after commit or cancellation.
+
+**Implemented: symmetric same-track overlap trimming.** When a moving or resized region overlaps one boundary of a stationary region, the affected edge is trimmed while retaining its notes array and stored notes. Left trims advance `sourceOffsetTicks`; right trims shorten duration. Moving or resizing the overlapping region away does not automatically restore a trimmed boundary; manually extending either edge reveals its stored musical content. Regions on different tracks remain independent musical layers. Complete coverage, containment, splitting, and multiple movers competing to trim the same stationary region remain unresolved and are rejected with temporary feedback. Future playback and MIDI export must honor playable source boundaries without deleting stored notes.
+
+**Implemented: selection-aware musical history.** Each project history entry stores before-and-after immutable project snapshots and, when bound to an editor, before-and-after editor snapshots. Undo restores the transaction's before project and selection; redo restores its after project and selection, including across successive transitions. Selection-only changes remain outside history, and selection remains outside the musical project model.
 
 These interaction choices are intended to reduce repeated selection and editing actions, preserve spatial context during manipulation, make edits reversible and recoverable, preserve musical content unless destructive modification is explicit, and support direct manipulation alongside professional capabilities. These usability benefits are design hypotheses, not empirically validated findings.
 
@@ -196,11 +228,11 @@ Subscribers observe project changes rather than synchronously initiate additiona
 
 ### Undo and redo history
 
-INTENT implements snapshot-based undo and redo using two LIFO (Last In, First Out) stacks representing past and future project states. The current project snapshot represents the present state.
+INTENT implements snapshot-based undo and redo using two LIFO (Last In, First Out) stacks of immutable transaction entries. Each entry contains before and after project snapshots and optional before and after editor snapshots. The current project snapshot represents the present state.
 
-Successful editing operations preserve the previous snapshot in the past stack and invalidate redo history.
+Successful editing operations preserve the transaction in the past stack and invalidate redo history.
 
-Undo transfers the current snapshot to the future stack and restores the most recent past snapshot. Redo transfers the current snapshot to the past stack and restores the most recent future snapshot.
+Undo transfers the most recent entry to the future stack and restores its before project and editor snapshots. Redo transfers the entry back to the past stack and restores its after snapshots.
 
 Failed operations, no-op edits, and unavailable undo or redo operations leave history unchanged.
 
@@ -211,6 +243,41 @@ History transitions are completed before subscribers are notified, ensuring that
 Snapshot-based history was selected over inverse-command history to simplify implementation and restore exact previous project states without requiring inverse logic for every musical editing operation.
 
 History is currently unlimited. Bounded history, memory management, and grouping continuous editing interactions into individual undoable actions are deferred until editor interaction patterns are established.
+
+## State ownership
+
+- Musical project state, editor selection, workspace configuration
+  and audio processing have distinct responsibilities.
+- Store selection using identifiers rather than musical object copies.
+- Workspace preferences and ordinary selection changes do not
+  create musical history entries.
+- Preserve immutable project snapshots and structural sharing.
+- Group related musical changes into atomic transactions.
+- Keep transient interaction previews outside committed project state.
+
+## Musical coordinates
+
+- Musical timing uses integer ticks.
+- Presentation coordinates may use fractional pixels.
+- Rulers, grids and musical objects must share a coordinate origin.
+- Zooming and workspace resizing must not modify musical data.
+- Do not conceal coordinate inconsistencies using arbitrary offsets.
+
+## Rendering and audio
+
+- Keep musical operations independent of rendering technology.
+- Prefer HTML/CSS, SVG or Canvas according to the actual workload.
+- Introduce rendering optimizations based on measured performance.
+- Keep real-time audio scheduling independent of React rendering.
+- Preserve the ability to introduce alternative audio engines later.
+
+## Architectural evolution
+
+- Introduce abstractions when concrete requirements justify them.
+- Preserve explicit ownership and dependency boundaries.
+- Consider future collaboration without implementing speculative
+  distributed infrastructure.
+- Prefer incremental architectural evolution over premature frameworks.
 
 ## Future architecture
 

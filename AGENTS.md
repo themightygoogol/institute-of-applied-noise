@@ -1,6 +1,6 @@
 # Working in the Institute of Applied Noise repository
 
-Read [Architecture](docs/ARCHITECTURE.md) for current boundaries and [Roadmap](docs/ROADMAP.md) for proposed changes. Treat future paths as proposals until they exist. See [Vision](docs/VISION.md) for public naming and [Principles](docs/PRINCIPLES.md) for research and design standards.
+Read [Architecture](docs/ARCHITECTURE.md) for current boundaries and [Roadmap](docs/ROADMAP.md) for proposed changes. Treat future paths as proposals until they exist. See [Vision](docs/VISION.md) for public naming, [Principles](docs/PRINCIPLES.md) for research standards, and [Design Principles](docs/DESIGN-PRINCIPLES.md) for reusable product and interface decisions.
 
 ## Protect MIDI Shift
 
@@ -70,3 +70,36 @@ Node.js version.
 - Avoid unnecessary intermediate variables and comments.
 - Avoid unrelated formatting changes to existing files.
 - Format newly created and modified source files before completing a task.
+
+## UI implementation requirements
+
+- Preserve visual hierarchy across resting, hover, focus, selected, and active interaction states.
+- Preserve spatial correspondence, musical geometry, and layout invariants through scrolling, zooming, docking, and resizing.
+- Keep cursors, hover feedback, and hit targets in agreement; provide accessible names, keyboard focus, and practical keyboard access.
+- Use consistent contextual tooltips for explanations and immediate live feedback for active operations; reset unintended native browser styling.
+- Include observable browser acceptance criteria and do not redesign unrelated interface elements.
+
+## Implementation workflow
+
+- Work autonomously through routine implementation decisions.
+- Stop only for significant architectural decisions, conflicting
+  requirements, new dependencies or genuine blockers.
+- Inspect relevant files rather than repeatedly auditing the repository.
+- Preserve existing uncommitted work.
+- Reuse established components, utilities and patterns.
+- Avoid speculative abstractions and unrelated refactoring.
+- Prefer complete, usable features over infrastructure-only milestones.
+- Run targeted tests during development and full repository
+  validation once implementation is complete.
+- Verify the pinned Node version before validation.
+- Do not commit or push without explicit authorization.
+
+## Documentation and reporting
+
+- Document significant architectural and interaction decisions.
+- Explain alternatives considered, trade-offs and future implications.
+- Distinguish established research from unvalidated design hypotheses.
+- Do not duplicate documentation unnecessarily.
+- Report changed functionality, validation results, limitations
+  and necessary manual verification steps.
+- Keep implementation reports concise.
