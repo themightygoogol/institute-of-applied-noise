@@ -79,6 +79,24 @@ export function pixelToTick(
   return ticks
 }
 
+/** Compute scrollLeft that keeps a timeline point under a viewport point while zooming. */
+export function scrollLeftForAnchoredZoom(
+  scrollLeft: number,
+  viewportX: number,
+  timelineOriginX: number,
+  currentZoom: number,
+  nextZoom: number,
+): number {
+  if (![scrollLeft, viewportX, timelineOriginX].every(Number.isFinite)) {
+    throw new RangeError('Zoom anchor coordinates must be finite.')
+  }
+  validateZoom(currentZoom)
+  validateZoom(nextZoom)
+  const timelinePosition = scrollLeft + viewportX - timelineOriginX
+  const scaledPosition = (timelinePosition / currentZoom) * nextZoom
+  return Math.max(0, timelineOriginX + scaledPosition - viewportX)
+}
+
 /** Return the pixel width of one denominator-note beat at the supplied zoom. */
 export function pixelsPerBeat(
   pixelsPerQuarterNote: number,

@@ -14,6 +14,7 @@ import {
   renameTrack,
   updateNotePitch,
   updateNoteVelocity,
+  updateTrack,
 } from './editing'
 import type { MidiRegion, MidiTrack, Note, Project } from './types'
 
@@ -154,6 +155,29 @@ describe('addTrack', () => {
     const project = projectWithTracks()
 
     expect(() => addTrack(project, track)).toThrow(TypeError)
+  })
+})
+
+describe('track configuration', () => {
+  it('preserves existing unassigned tracks and validates zero-based MIDI programs', () => {
+    const project = projectWithTracks(firstTrack)
+    const assigned = updateTrack(project, {
+      ...firstTrack,
+      program: 80,
+      colorPreference: { mode: 'manual', paletteId: 'violet' },
+    })
+
+    expect(assigned.tracks[0]?.program).toBe(80)
+    expect(assigned.tracks[0]?.colorPreference).toEqual({
+      mode: 'manual',
+      paletteId: 'violet',
+    })
+    expect(() => updateTrack(project, { ...firstTrack, program: 128 })).toThrow(
+      RangeError,
+    )
+    expect(() =>
+      updateTrack(project, { ...firstTrack, percussion: true, program: 0 }),
+    ).toThrow(RangeError)
   })
 })
 
@@ -305,6 +329,24 @@ describe('addRegion', () => {
     const project = projectWithTracks(firstTrack)
 
     expect(() => addRegion(project, firstTrack.id, region)).toThrow(RangeError)
+  })
+
+  it('supports signed source offsets and rejects non-integer or unsafe values', () => {
+    const project = projectWithTracks(firstTrack)
+    const extended = addRegion(project, firstTrack.id, {
+      ...addedRegion,
+      sourceOffsetTicks: -240,
+    })
+
+    expect(extended.tracks[0].regions[1]?.sourceOffsetTicks).toBe(-240)
+    for (const sourceOffsetTicks of [1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() =>
+        addRegion(project, firstTrack.id, {
+          ...addedRegion,
+          sourceOffsetTicks,
+        }),
+      ).toThrow(RangeError)
+    }
   })
 
   it.each([

@@ -4,17 +4,21 @@ import { describe, expect, it } from 'vitest'
 import { addTrack } from '@ian/music-core'
 import { createDemoProject } from '../demoProject'
 import { createEditorStore } from '../state/editorStore'
+import { createProjectStore } from '../state/projectStore'
 import { ArrangementWorkspace } from './ArrangementWorkspace'
 
 describe('ArrangementWorkspace', () => {
   it('renders deterministic track and region snapshots on the aligned timeline grid', () => {
     const project = createDemoProject()
     const editorStore = createEditorStore()
+    const projectStore = createProjectStore(project)
     const markup = renderToString(
       createElement(ArrangementWorkspace, {
         project,
+        projectStore,
         editor: editorStore.getSnapshot(),
         editorStore,
+        onCreateTrack: () => {},
       }),
     )
 
@@ -24,11 +28,21 @@ describe('ArrangementWorkspace', () => {
     expect(markup).toContain('Lead')
     expect(markup).toContain('data-region-id="region-theme"')
     expect(markup).toContain('data-region-id="region-answer"')
-    expect(markup).toContain('style="left:0;right:2112px"')
-    expect(markup).toContain('style="left:704px;right:1760px"')
+    expect(markup).toContain('style="left:0;width:704px;')
+    expect(markup).toContain('style="left:704px;width:352px;')
     expect(markup).toContain('--beat-width:88px')
     expect(markup).toContain('--bar-width:352px')
     expect(markup).toContain('step="any"')
+    const cornerStart = markup.indexOf('class="timeline-corner"')
+    const rulerStart = markup.indexOf('class="timeline-ruler"')
+    expect(markup.slice(cornerStart, rulerStart)).toContain('Bar')
+    expect(markup.slice(cornerStart, rulerStart)).toContain('Beat')
+    expect(markup.slice(cornerStart, rulerStart)).not.toContain('Add Track')
+    const lastLane = markup.lastIndexOf('class="arrangement-lane"')
+    const addTrack = markup.indexOf('class="track-add-row"')
+    expect(addTrack).toBeGreaterThan(lastLane)
+    expect(markup).toContain('class="prospective-track-lane"')
+    expect(markup).not.toContain('ruler-bar-caption')
   })
 
   it('keeps each header beside its lane with enough tracks to require vertical scrolling', () => {
@@ -44,8 +58,10 @@ describe('ArrangementWorkspace', () => {
     const markup = renderToString(
       createElement(ArrangementWorkspace, {
         project,
+        projectStore: createProjectStore(project),
         editor: editorStore.getSnapshot(),
         editorStore,
+        onCreateTrack: () => {},
       }),
     )
 
@@ -63,6 +79,7 @@ describe('ArrangementWorkspace', () => {
   it('renders region selection and active track with native buttons', () => {
     const project = createDemoProject()
     const editorStore = createEditorStore()
+    const projectStore = createProjectStore(project)
     editorStore.selectRegion({
       trackId: 'track-lead',
       regionId: 'region-theme',
@@ -70,8 +87,10 @@ describe('ArrangementWorkspace', () => {
     const markup = renderToString(
       createElement(ArrangementWorkspace, {
         project,
+        projectStore,
         editor: editorStore.getSnapshot(),
         editorStore,
+        onCreateTrack: () => {},
       }),
     )
 

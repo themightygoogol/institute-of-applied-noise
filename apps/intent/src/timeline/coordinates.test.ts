@@ -3,6 +3,7 @@ import {
   pixelToTick,
   pixelsPerBeat,
   pixelsPerBar,
+  scrollLeftForAnchoredZoom,
   tickRangeToPixels,
   tickToPixel,
 } from './coordinates'
@@ -35,6 +36,14 @@ describe('timeline coordinates', () => {
     expect(firstRegion.end).toBe(secondRegion.start)
     expect(firstRegion.width).toBe(firstRegion.end - firstRegion.start)
     expect(firstRegion.end % 1).not.toBe(0)
+  })
+
+  it('keeps the musical point under a pointer stationary while zooming', () => {
+    const nextScroll = scrollLeftForAnchoredZoom(300, 400, 192, 100, 200)
+    const before = 300 + 400 - 192
+    const after = 192 + (before / 100) * 200 - nextScroll
+
+    expect(after).toBe(400)
   })
 
   it.each([
