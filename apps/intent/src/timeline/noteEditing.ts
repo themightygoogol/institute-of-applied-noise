@@ -17,10 +17,11 @@ export function noteWindow(region: MidiRegion) {
     end: Math.min(Number.MAX_SAFE_INTEGER, offset + region.durationTicks),
   }
 }
-export function editable(region: MidiRegion, n: Note) {
+export function editable(region: MidiRegion, note: Note) {
   const { start, end } = noteWindow(region)
-  return n.startTick >= start && n.startTick + n.durationTicks <= end
+  return note.startTick >= start && note.startTick + note.durationTicks <= end
 }
+
 export function clamp(x: number, min: number, max: number) {
   return Math.max(min, Math.min(x, max))
 }
@@ -33,24 +34,33 @@ export function previewNotes(
   resize = false,
 ) {
   const { start, end } = noteWindow(region)
-  let low = -Infinity,
-    high = Infinity,
-    bottom = -127,
-    top = 127
-  for (const n of notes) {
-    low = Math.max(low, resize ? 1 - n.durationTicks : start - n.startTick)
-    high = Math.min(high, end - n.startTick - n.durationTicks)
-    bottom = Math.max(bottom, -n.pitch)
-    top = Math.min(top, 127 - n.pitch)
+  let earliestDelta = -Infinity
+  let latestDelta = Infinity
+  let lowestPitchDelta = -127
+  let highestPitchDelta = 127
+
+  for (const note of notes) {
+    earliestDelta = Math.max(
+      earliestDelta,
+      resize ? 1 - note.durationTicks : start - note.startTick,
+    )
+    latestDelta = Math.min(
+      latestDelta,
+      end - note.startTick - note.durationTicks,
+    )
+    lowestPitchDelta = Math.max(lowestPitchDelta, -note.pitch)
+    highestPitchDelta = Math.min(highestPitchDelta, 127 - note.pitch)
   }
-  const ticks = clamp(delta, low, high)
-  return notes.map((n) =>
+
+  const ticks = clamp(delta, earliestDelta, latestDelta)
+  return notes.map((note) =>
     resize
-      ? { ...n, durationTicks: n.durationTicks + ticks }
+      ? { ...note, durationTicks: note.durationTicks + ticks }
       : {
-          ...n,
-          startTick: n.startTick + ticks,
-          pitch: n.pitch + clamp(pitches, bottom, top),
+          ...note,
+          startTick: note.startTick + ticks,
+          pitch:
+            note.pitch + clamp(pitches, lowestPitchDelta, highestPitchDelta),
         },
   )
 }
@@ -58,30 +68,48 @@ export function previewNotes(
 // A gesture supplies only affected notes. The caller commits the result once.
 export function editNotes(
   project: Project,
-  ref: RegionReference,
+  reference: RegionReference,
   notes: readonly Note[],
   remove = false,
 ) {
-  const { trackId, regionId } = ref
+  const { trackId, regionId } = reference
   const region = project.tracks
-    .find((t) => t.id === trackId)
-    ?.regions.find((r) => r.id === regionId)
-  if (!region) return project
+    .find((track) => track.id === trackId)
+    ?.regions.find((candidate) => candidate.id === regionId)
+  if (!region) {
+    return project
+  }
+
   let next = project
-  for (const n of notes) {
-    const old = region.notes.find((item) => item.id === n.id)
-    if (!editable(region, n) || (old && !editable(region, old))) return project
-    if (remove) next = removeNote(next, trackId, regionId, n.id)
-    else if (!old) next = addNote(next, trackId, regionId, n)
-    else {
-      if (old.startTick !== n.startTick)
-        next = moveNote(next, trackId, regionId, n.id, n.startTick)
-      if (old.pitch !== n.pitch)
-        next = updateNotePitch(next, trackId, regionId, n.id, n.pitch)
-      if (old.durationTicks !== n.durationTicks)
-        next = resizeNote(next, trackId, regionId, n.id, n.durationTicks)
-      if (old.velocity !== n.velocity)
-        next = updateNoteVelocity(next, trackId, regionId, n.id, n.velocity)
+  for (const note of notes) {
+    const original = region.notes.find((item) => item.id === note.id)
+    if (!editable(region, note) || (original && !editable(region, original))) {
+      return project
+    }
+
+    if (remove) {
+      next = removeNote(next, trackId, regionId, note.id)
+    } else if (!original) {
+      next = addNote(next, trackId, regionId, note)
+    } else {
+      if (original.startTick !== note.startTick) {
+        next = moveNote(next, trackId, regionId, note.id, note.startTick)
+      }
+      if (original.pitch !== note.pitch) {
+        next = updateNotePitch(next, trackId, regionId, note.id, note.pitch)
+      }
+      if (original.durationTicks !== note.durationTicks) {
+        next = resizeNote(next, trackId, regionId, note.id, note.durationTicks)
+      }
+      if (original.velocity !== note.velocity) {
+        next = updateNoteVelocity(
+          next,
+          trackId,
+          regionId,
+          note.id,
+          note.velocity,
+        )
+      }
     }
   }
   return next

@@ -76,7 +76,7 @@ interface Gesture {
   readonly lane: HTMLElement
   readonly mode: 'move' | 'resize-left' | 'resize-right' | 'create'
   readonly reference: RegionReference
-  readonly refs: readonly RegionReference[]
+  readonly references: readonly RegionReference[]
   readonly beforeSelection: EditorSnapshot
   readonly originalDuration: number
   readonly originalStart: number
@@ -226,8 +226,9 @@ function RegionBlock({
     gesture?.preview !== undefined &&
     (preview !== undefined ||
       trim !== undefined ||
-      gesture.refs.some(
-        (ref) => ref.trackId === track.id && ref.regionId === region.id,
+      gesture.references.some(
+        (reference) =>
+          reference.trackId === track.id && reference.regionId === region.id,
       ))
 
   const isGestureRegion =
@@ -250,8 +251,9 @@ function RegionBlock({
   return (
     <>
       {gesture?.preview &&
-        gesture.refs.some(
-          (ref) => ref.trackId === track.id && ref.regionId === region.id,
+        gesture.references.some(
+          (reference) =>
+            reference.trackId === track.id && reference.regionId === region.id,
         ) && (
           <div
             className="timeline-region-origin"
@@ -279,8 +281,9 @@ function RegionBlock({
               gesture?.mode !== undefined &&
               gesture.reference.trackId === track.id &&
               gesture.reference.regionId === region.id
-            )
+            ) {
               return
+            }
             const bounds = event.currentTarget.getBoundingClientRect()
             const boundary = regionResizeBoundaryAt(
               event.clientX - bounds.left,
@@ -295,8 +298,9 @@ function RegionBlock({
               gesture?.mode !== undefined &&
               gesture.reference.trackId === track.id &&
               gesture.reference.regionId === region.id
-            )
+            ) {
               return
+            }
             setHoverBoundary('move')
           }}
           onPointerDown={(event) => {
@@ -396,7 +400,10 @@ export function ArrangementWorkspace({
   )
 
   useEffect(() => {
-    if (!previewingGesture) return
+    if (!previewingGesture) {
+      return
+    }
+
     window.dispatchEvent(
       new CustomEvent(INTENT_DRAG_STATE_EVENT, { detail: true }),
     )
@@ -413,8 +420,13 @@ export function ArrangementWorkspace({
     region: MidiRegion,
     boundary: RegionResizeBoundary,
   ) {
-    if (event.button !== 0) return
-    if (event.shiftKey) return
+    if (event.button !== 0) {
+      return
+    }
+    if (event.shiftKey) {
+      return
+    }
+
     event.currentTarget.setPointerCapture(event.pointerId)
     const beforeSelection = editorStore.getSnapshot()
     const reference = { trackId: track.id, regionId: region.id }
@@ -426,7 +438,10 @@ export function ArrangementWorkspace({
       editorStore.selectRegion(reference)
     }
     const lane = event.currentTarget.closest('.arrangement-lane')
-    if (!(lane instanceof HTMLElement)) return
+    if (!(lane instanceof HTMLElement)) {
+      return
+    }
+
     const nextSelection = editorStore.getSnapshot()
     setGesture({
       pointerId: event.pointerId,
@@ -439,7 +454,8 @@ export function ArrangementWorkspace({
             ? 'resize-right'
             : 'move',
       reference,
-      refs: boundary === 'move' ? nextSelection.selectedRegions : [reference],
+      references:
+        boundary === 'move' ? nextSelection.selectedRegions : [reference],
       beforeSelection,
       originalDuration: region.durationTicks,
       originalStart: region.startTick,
@@ -460,7 +476,10 @@ export function ArrangementWorkspace({
     (clientX: number, nextZoom: number) => {
       const viewport = arrangementScroll.current
       const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoom))
-      if (!viewport || next === zoom) return
+      if (!viewport || next === zoom) {
+        return
+      }
+
       const bounds = viewport.getBoundingClientRect()
       const localX = clientX - bounds.left
       const cornerWidth =
@@ -483,7 +502,10 @@ export function ArrangementWorkspace({
 
   const timelineCenterX = useCallback((): number | undefined => {
     const viewport = arrangementScroll.current
-    if (!viewport) return undefined
+    if (!viewport) {
+      return undefined
+    }
+
     const bounds = viewport.getBoundingClientRect()
     const cornerWidth =
       viewport.querySelector<HTMLElement>('.timeline-corner')?.offsetWidth ??
@@ -495,7 +517,10 @@ export function ArrangementWorkspace({
     event: ReactPointerEvent<HTMLDivElement>,
     track: MidiTrack,
   ) {
-    if (event.button !== 0 || event.target !== event.currentTarget) return
+    if (event.button !== 0 || event.target !== event.currentTarget) {
+      return
+    }
+
     const lane = event.currentTarget
     lane.focus({ preventScroll: true })
     lane.setPointerCapture(event.pointerId)
@@ -519,7 +544,7 @@ export function ArrangementWorkspace({
       lane,
       mode: 'create',
       reference,
-      refs: [],
+      references: [],
       beforeSelection,
       originalDuration: region.durationTicks,
       originalStart: region.startTick,
@@ -529,17 +554,24 @@ export function ArrangementWorkspace({
   }
 
   useEffect(() => {
-    if (!gesture) return
+    if (!gesture) {
+      return
+    }
+
     const activeGesture = gesture
     function onMove(event: PointerEvent) {
-      if (event.pointerId !== activeGesture.pointerId) return
+      if (event.pointerId !== activeGesture.pointerId) {
+        return
+      }
+
       const pixels = event.clientX - activeGesture.startX
       if (
         !activeGesture.preview &&
         activeGesture.edgeTick === undefined &&
         Math.abs(pixels) < 4
-      )
+      ) {
         return
+      }
       if (activeGesture.mode === 'move') {
         const rawDelta = Math.round((pixels / zoom) * PPQ)
         const referenceRegion = projectView.tracks
@@ -547,7 +579,10 @@ export function ArrangementWorkspace({
           ?.regions.find(
             (region) => region.id === activeGesture.reference.regionId,
           )
-        if (!referenceRegion) return
+        if (!referenceRegion) {
+          return
+        }
+
         const snappedStart = snapTick(
           projectView,
           Math.max(0, referenceRegion.startTick + rawDelta),
@@ -555,7 +590,7 @@ export function ArrangementWorkspace({
         )
         const preview = previewRegionMove(
           projectView,
-          activeGesture.refs,
+          activeGesture.references,
           snappedStart - referenceRegion.startTick,
         )
         setGesture({
@@ -566,7 +601,7 @@ export function ArrangementWorkspace({
         })
         setMessage(
           preview.error ??
-            `${activeGesture.refs.length > 1 ? `${activeGesture.refs.length} regions · ` : ''}${describeTickDelta(projectView, preview.deltaTicks)}${preview.trims.map((trim) => ` · ${trim.region.name} −${describeTickDelta(projectView, trim.trimmedTicks).slice(1)}`).join('')}`,
+            `${activeGesture.references.length > 1 ? `${activeGesture.references.length} regions · ` : ''}${describeTickDelta(projectView, preview.deltaTicks)}${preview.trims.map((trim) => ` · ${trim.region.name} −${describeTickDelta(projectView, trim.trimmedTicks).slice(1)}`).join('')}`,
         )
       } else {
         const pointerTick = snapTick(
@@ -643,14 +678,18 @@ export function ArrangementWorkspace({
       }
     }
     function finish(event: PointerEvent, cancel: boolean) {
-      if (event.pointerId !== activeGesture.pointerId) return
+      if (event.pointerId !== activeGesture.pointerId) {
+        return
+      }
+
       if (cancel) {
         editorStore.restore(activeGesture.beforeSelection)
         suppressClick.current = false
       } else if (activeGesture.preview) {
         suppressClick.current = true
-        if (activeGesture.mode === 'create')
+        if (activeGesture.mode === 'create') {
           suppressDoubleClickUntil.current = performance.now() + 450
+        }
       }
       if (
         !cancel &&
@@ -756,7 +795,10 @@ export function ArrangementWorkspace({
   }
 
   const duplicateSelection = useCallback(() => {
-    if (!selectedRegions.length) return
+    if (!selectedRegions.length) {
+      return
+    }
+
     const before = editorStore.getSnapshot()
     const references = selectedRegions.map(({ reference }) => reference)
     const duplicateRefs = selectedRegions.map(({ reference }) => ({
@@ -776,7 +818,10 @@ export function ArrangementWorkspace({
   }, [selectedRegions, editorStore, commit])
 
   const deleteSelection = useCallback(() => {
-    if (!selectedRegions.length) return
+    if (!selectedRegions.length) {
+      return
+    }
+
     const before = editorStore.getSnapshot()
     const references = selectedRegions.map(({ reference }) => reference)
     editorStore.restore({
@@ -797,13 +842,17 @@ export function ArrangementWorkspace({
     function onKeydown(event: KeyboardEvent) {
       const target = event.target
       const targetElement = target instanceof Element ? target : null
-      if (targetElement?.closest('.piano-roll')) return
+      if (targetElement?.closest('.piano-roll')) {
+        return
+      }
       if (
         target instanceof HTMLElement &&
         (target.isContentEditable ||
           ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))
-      )
+      ) {
         return
+      }
+
       if (
         (event.metaKey || event.ctrlKey) &&
         targetElement?.closest('.arrangement-workspace')
@@ -811,21 +860,28 @@ export function ArrangementWorkspace({
         if (event.key === '=' || event.key === '+') {
           event.preventDefault()
           const center = timelineCenterX()
-          if (center !== undefined) zoomAt(center, zoom * 1.12)
+          if (center !== undefined) {
+            zoomAt(center, zoom * 1.12)
+          }
           return
         }
         if (event.key === '-') {
           event.preventDefault()
           const center = timelineCenterX()
-          if (center !== undefined) zoomAt(center, zoom / 1.12)
+          if (center !== undefined) {
+            zoomAt(center, zoom / 1.12)
+          }
           return
         }
       }
       const command = event.metaKey || event.ctrlKey
       if (command && event.key.toLowerCase() === 'z') {
         event.preventDefault()
-        if (event.shiftKey) projectStore.redo()
-        else projectStore.undo()
+        if (event.shiftKey) {
+          projectStore.redo()
+        } else {
+          projectStore.undo()
+        }
       } else if (command && event.key.toLowerCase() === 'd') {
         event.preventDefault()
         duplicateSelection()
@@ -858,7 +914,10 @@ export function ArrangementWorkspace({
       className="arrangement-workspace"
       aria-label="Arrangement workspace"
       onKeyDown={(event) => {
-        if (event.key !== 'Enter') return
+        if (event.key !== 'Enter') {
+          return
+        }
+
         const button = (event.target as HTMLElement).closest<HTMLElement>(
           '[data-region-id]',
         )
@@ -889,7 +948,9 @@ export function ArrangementWorkspace({
                 const option = SNAP_OPTIONS.find(
                   (item) => item.value === event.currentTarget.value,
                 )
-                if (option) setSnap(option.value)
+                if (option) {
+                  setSnap(option.value)
+                }
               }}
             >
               {SNAP_OPTIONS.map((option) => (
@@ -910,8 +971,9 @@ export function ArrangementWorkspace({
                 value={zoom}
                 onChange={(event) => {
                   const center = timelineCenterX()
-                  if (center !== undefined)
+                  if (center !== undefined) {
                     zoomAt(center, Number(event.currentTarget.value))
+                  }
                 }}
               />
             </Tooltip>
@@ -951,7 +1013,9 @@ export function ArrangementWorkspace({
                   projectView.tracks.find(
                     (item) => item.id === editor.activeTrackId,
                   ) ?? projectView.tracks[0]
-                if (track) createRegion(track, endTick)
+                if (track) {
+                  createRegion(track, endTick)
+                }
               }}
             >
               + Region
@@ -964,7 +1028,7 @@ export function ArrangementWorkspace({
               onClick={() => {
                 const item = selectedRegions[0]!
                 const name = window.prompt('Region name', item.region.name)
-                if (name?.trim())
+                if (name?.trim()) {
                   commit((current) => {
                     const found = current.tracks
                       .find((track) => track.id === item.reference.trackId)
@@ -978,6 +1042,7 @@ export function ArrangementWorkspace({
                         })
                       : current
                   })
+                }
               }}
             >
               Rename
@@ -989,7 +1054,10 @@ export function ArrangementWorkspace({
         className="arrangement-scroll"
         ref={arrangementScroll}
         onWheel={(event) => {
-          if (!event.altKey) return
+          if (!event.altKey) {
+            return
+          }
+
           event.preventDefault()
           zoomAt(event.clientX, zoom * Math.exp(-event.deltaY * 0.002))
         }}
@@ -1052,8 +1120,9 @@ export function ArrangementWorkspace({
                       suppressClick.current = false
                       return
                     }
-                    if (event.target === event.currentTarget)
+                    if (event.target === event.currentTarget) {
                       editorStore.clearRegionSelection()
+                    }
                   }}
                   onPointerDown={(event) => beginCreateGesture(event, track)}
                   onDoubleClick={(event) => {
@@ -1067,7 +1136,10 @@ export function ArrangementWorkspace({
                       })
                       return
                     }
-                    if (event.target !== event.currentTarget) return
+                    if (event.target !== event.currentTarget) {
+                      return
+                    }
+
                     if (performance.now() < suppressDoubleClickUntil.current) {
                       suppressDoubleClickUntil.current = 0
                       return
@@ -1109,8 +1181,11 @@ export function ArrangementWorkspace({
                           suppressClick.current = false
                           return
                         }
-                        if (event.shiftKey) editorStore.toggleRegion(reference)
-                        else editorStore.selectRegion(reference)
+                        if (event.shiftKey) {
+                          editorStore.toggleRegion(reference)
+                        } else {
+                          editorStore.selectRegion(reference)
+                        }
                       }}
                     />
                   ))}
