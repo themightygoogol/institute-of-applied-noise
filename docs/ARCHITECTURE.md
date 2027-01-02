@@ -105,7 +105,7 @@ Notes may extend beyond their containing region's duration. A region's start and
 
 Current music-core editing preserves note data but does not implement region-aware playback or export.
 
-Future playback must play only the portion inside the region and release active notes at the region end, including sustained notes.
+INTENT clips playback to the visible region and releases sustained notes at its end. The compiler lives in the application.
 
 Future MIDI export must likewise represent the region-visible portion, clipping note-offs at the boundary without changing stored notes.
 
@@ -117,7 +117,7 @@ INTENT lives in [apps/intent](../apps/intent/) as the `@ian/intent` npm workspac
 
 INTENT is intended to become a browser-based digital audio workstation that integrates computational music research directly into creative workflows.
 
-The current implementation includes framework-independent project and editor stores, an interactive MIDI arrangement editor, and a curated General MIDI catalogue. Piano roll editing, audio processing, and integrated computational tools have not yet been implemented.
+The current implementation includes framework-independent project and editor stores, an interactive MIDI arrangement editor, and a curated General MIDI catalogue. The piano roll and [native audio engine](AUDIO.md) support note editing and synthesized playback. Integrated computational tools remain future work.
 
 ### Application architecture
 
@@ -128,7 +128,7 @@ The intended responsibility boundaries are:
 - Music-core defines musical data and pure editing operations.
 - The project store manages musical project snapshots and editing history.
 - React manages presentation, user interactions, and transient interface state.
-- A future audio engine manages transport, scheduling, and playback independently of React rendering.
+- The browser audio engine manages transport, scheduling, and playback independently of React rendering.
 
 The user interface should consume project state through explicit interfaces rather than directly mutating musical data.
 
@@ -156,7 +156,7 @@ Musical project state, editor selection state, and viewport state have separate 
 
 `useEditor` subscribes to stable editor snapshots with `useSyncExternalStore`. No context/provider or module-level store singleton is needed for the current root. The project store history contract has since been extended for selection-aware musical transactions as described below; music-core remains independent of editor state.
 
-**Current arrangement editing:** The HTML/CSS arrangement uses native track and region buttons with explicit state. Regions inherit track-family colour or a persisted manual palette ID. Track instrument assignments use optional zero-based General MIDI program fields so legacy projects remain valid; percussion is represented as a separate role and omits melodic program assignment. The independent INTENT catalogue contains the complete 128 melodic programs in 16 families. Assignment configures musical data only and does not provide synthesis or playback. Twelve muted palette entries use fixed region fill and selected fill colours, keeping the leading edge and selection emphasis independent of timeline geometry.
+**Current arrangement editing:** The HTML/CSS arrangement uses native track and region buttons with explicit state. Regions inherit track-family colour or a persisted manual palette ID. Track instrument assignments use optional zero-based General MIDI program fields so legacy projects remain valid; percussion is represented as a separate role and omits melodic program assignment. The independent INTENT catalogue contains the complete 128 melodic programs in 16 families. The fallback synth maps program families to simple colours and renders percussion separately. Catalogue names do not imply sampled instrument presets. Twelve muted palette entries use fixed region fill and selected fill colours, keeping the leading edge and selection emphasis independent of timeline geometry.
 
 Track configuration, region creation, rename, duplication, deletion, horizontal movement, resizing, and supported trimming create project transactions. Snap settings and zoom are editor/view state. Bar snapping follows project meter, beat snapping follows the meter denominator, and eighth/sixteenth options use fixed PPQ subdivisions. Disabled snapping rounds to integer ticks. Multi-region movement computes one shared snapped delta and clamps the whole collection at tick zero.
 
@@ -170,7 +170,7 @@ Double-clicking empty lane space creates a one-measure empty region; dragging ac
 
 Region boundaries are editable without deleting note content. `MidiRegion.sourceOffsetTicks` is an optional signed integer: existing regions omit it and resolve as zero. Notes remain in their original region-local source coordinates. Their absolute timeline position is interpreted as `region.startTick + note.startTick - sourceOffsetTicks`. Moving a region changes its timeline start without rewriting notes or the source offset. Trimming the left edge advances the source offset by the trimmed amount; extending that edge moves the visible start back and reduces the offset, including below zero when extending into source silence. Right-edge trimming changes duration only. Both boundaries can therefore be extended to recover stored content, and unchanged note arrays use structural sharing.
 
-The moving region takes precedence over stationary same-track regions. Overlap into a stationary region's trailing portion shortens its right edge; overlap into its leading portion advances its left edge and source offset. Preview and commit use the same pure placement calculation, and all boundary changes and movement commit atomically. Moving the region away does not restore trimmed boundaries. Tracks remain independent layers. Complete coverage, containment, overlap on both sides, splitting, multiple movers competing to trim the same region, and ripple editing remain unsupported and are rejected with contextual feedback. Playback and MIDI export must later honor each region's visible source window without deleting stored notes.
+The moving region takes precedence over stationary same-track regions. Overlap into a stationary region's trailing portion shortens its right edge; overlap into its leading portion advances its left edge and source offset. Preview and commit use the same pure placement calculation, and all boundary changes and movement commit atomically. Moving the region away does not restore trimmed boundaries. Tracks remain independent layers. Complete coverage, containment, overlap on both sides, splitting, multiple movers competing to trim the same region, and ripple editing remain unsupported and are rejected with contextual feedback. Playback respects the visible source window. Future MIDI export must also preserve hidden content in the project.
 
 Resize hit areas are lower-corner zones sized in CSS pixels, with narrow regions split deterministically at their midpoint. The cursor and subtle boundary highlight follow the same hit calculation; the chosen boundary is fixed for the gesture. This follows Fitts's law as a design consideration: larger targets may reduce precision demands, but these expected benefits are hypotheses and have not been validated in user studies. Option/Alt-wheel zoom anchors the musical point beneath the pointer. Cmd/Ctrl plus and minus shortcuts anchor at the visible timeline centre and only apply while the arrangement has focus. The slider uses the same anchor calculation. Zoom remains fractional viewport state and creates no musical history.
 
@@ -186,13 +186,13 @@ Region duplication and deletion are pure project operations in the timeline edit
 
 Browser pointer, cursor, wheel, and keyboard interaction behavior has no DOM-driven automated test coverage in this repository. Pure coordinate, preview, model, and history calculations are covered by automated tests; validate the complete interaction paths manually.
 
-The initial workspace configuration is deliberately limited to visibility for the `arrangement` and `track-inspector` panel IDs, one inspector dock side, and inspector width. A generic docking engine was deferred because the current application has one configurable panel and one split; tab groups, nested split trees, drag-and-drop docking, and workspace serialization would add state and interaction complexity without a current consumer. Future per-panel split configuration can extend these IDs without coupling layout to musical data. Future work may add drag-and-drop panel docking, tabbed panel groups, nested split layouts, saved named workspaces, and real piano roll, mixer, instrument/effects, musical analysis, and research panels. These are architectural directions, not current UI placeholders.
+The initial workspace configuration is deliberately limited to visibility for the `arrangement` and `track-inspector` panel IDs, one inspector dock side, and inspector width. A generic docking engine was deferred because the current application has one configurable panel and one split; tab groups, nested split trees, drag-and-drop docking, and workspace serialization would add state and interaction complexity without a current consumer. Future per-panel split configuration can extend these IDs without coupling layout to musical data. Future work may add drag-and-drop panel docking, tabbed panel groups, nested split layouts, saved named workspaces, and mixer, instrument/effects, musical analysis, and research panels. These are architectural directions, not current UI placeholders.
 
 **Implemented: multi-region manipulation.** Selected regions act as a temporary collection of independently editable musical objects, not a permanent group. Horizontal movement affects selected regions only, preserves relative temporal distances and track membership, and commits in one atomic musical transaction reversible by one undo. Selection works across tracks. Cross-track dragging is not implemented.
 
 **Implemented: non-destructive direct manipulation.** Region movement retains dashed original-position outlines and temporary destination previews. Drag-to-create previews a new region over empty lane space. Both resize boundaries preview their destination, and supported same-track overlap trims preview affected boundaries. The project remains unchanged until release, when the complete gesture commits as one immutable project update. Escape and pointer cancellation discard previews without changing project state or history. Temporary outlines, destinations, and feedback disappear after commit or cancellation.
 
-**Implemented: symmetric same-track overlap trimming.** When a moving or resized region overlaps one boundary of a stationary region, the affected edge is trimmed while retaining its notes array and stored notes. Left trims advance `sourceOffsetTicks`; right trims shorten duration. Moving or resizing the overlapping region away does not automatically restore a trimmed boundary; manually extending either edge reveals its stored musical content. Regions on different tracks remain independent musical layers. Complete coverage, containment, splitting, and multiple movers competing to trim the same stationary region remain unresolved and are rejected with temporary feedback. Future playback and MIDI export must honor playable source boundaries without deleting stored notes.
+**Implemented: symmetric same-track overlap trimming.** When a moving or resized region overlaps one boundary of a stationary region, the affected edge is trimmed while retaining its notes array and stored notes. Left trims advance `sourceOffsetTicks`; right trims shorten duration. Moving or resizing the overlapping region away does not automatically restore a trimmed boundary; manually extending either edge reveals its stored musical content. Regions on different tracks remain independent musical layers. Complete coverage, containment, splitting, and multiple movers competing to trim the same stationary region remain unresolved and are rejected with temporary feedback. Playback clips to these boundaries and future MIDI export should do the same.
 
 **Implemented: selection-aware musical history.** Each project history entry stores before-and-after immutable project snapshots and, when bound to an editor, before-and-after editor snapshots. Undo restores the transaction's before project and selection; redo restores its after project and selection, including across successive transitions. Selection-only changes remain outside history, and selection remains outside the musical project model.
 
@@ -203,6 +203,16 @@ Musical geometry takes precedence over decorative styling. Region start and end 
 Integer musical coordinates and fractional presentation coordinates are compatible. Tick positions and durations remain integer domain values, while zoom and tick-to-pixel results may be fractional CSS pixels. Preserving these fractional coordinates avoids unnecessary rounding drift as the user zooms.
 
 INTENT remains web-first while preserving the option of future desktop packaging through Electron, Tauri, or another suitable platform. Any future native audio engine should remain separate from the presentation layer. No desktop-specific infrastructure is introduced for the timeline foundation.
+
+### Piano roll
+
+Double-click a region or press Enter on its focused button. The bottom panel keeps the track and region IDs and resolves both against each project snapshot. Deletion unmounts the editor. Undo can reveal it again with fresh local selection. Panel height, scroll, zoom, snap, note IDs and gesture previews are transient UI state. Note shortcuts take precedence over arrangement shortcuts while the roll has focus.
+
+The ruler starts at the visible region boundary. Display tick equals source tick minus the signed source offset. Negative source time is hatched and unavailable for drawing. Partially visible notes are clipped and locked until fully revealed. Hidden notes survive edits. Group movement and resizing clamp a shared delta. Duplication places a fresh copy after the selected span only if it fits. Pointer capture keeps the gesture mode stable. Release applies core operations in one store update. Escape, capture loss or a project change discards the preview.
+
+DOM buttons give notes focus, accessible names and CSS interaction states. Sticky keyboard and ruler elements share one scroll surface with the grid. DOM cost grows with note count. Measure dense projects before considering Canvas, which would require separate hit testing and accessible controls. Editing has no playback dependency.
+
+Browser acceptance: open a region, resize the panel and dock the inspector on either side. Check ruler and keyboard alignment after scrolling and zooming. Draw notes, Shift-click a group, drag in both dimensions and resize from the right. Check Escape restores the source and undo reverses each completed gesture once. Adjust velocity, duplicate, delete and redo. Trim across a note, extend again and confirm its full duration returns. Delete and restore the open region.
 
 ### Project state management
 
@@ -279,15 +289,15 @@ History is currently unlimited. Bounded history, memory management, and grouping
   distributed infrastructure.
 - Prefer incremental architectural evolution over premature frameworks.
 
+### INTENT transport and playback
+
+The app entry point owns one transport for the project store. The transport compiles immutable snapshots, schedules against the Web Audio clock and invalidates obsolete work on edits. React displays transport state and positions both playheads. Session mix levels, loop state, playback position and diagnostics stay outside project history. Each track routes its AudioWorklet synth through native gain and stereo pan into a shared master.
+
+INTENT uses full-generation cancellation as the live-edit correctness boundary. It clears every track's queued work and fades sounding voices for 5 ms; unchanged sustains are also briefly faded and restarted. Selective invalidation could reduce that audible restart but adds score-to-voice dependency bookkeeping, so it is deferred until a correctness defect requires it. Voice stealing uses a short tail pool to soften slot replacement. Peak indicators expose possible full-scale sums without automatic compression or limiting, preserving the synthesized dynamics. Loop duration is rounded to an integer number of context frames once, so the bounded per-pass rounding error can accumulate against ideal musical time. Measurement details and counter lifetimes are recorded in [INTENT audio](AUDIO.md).
+
+See [INTENT audio](AUDIO.md) for transport semantics, thread boundaries, recovery, instrument options and the browser verification procedure.
+
 ## Future architecture
-
-### Audio engine
-
-INTENT should use a browser-local audio engine with transport, scheduling, and playback responsibilities independent of React rendering and server availability.
-
-The audio engine should maintain its own playback state and use the audio clock as the authoritative source for playback timing.
-
-Evaluate AudioWorklet and WebAssembly against measured performance requirements. Extract a shared audio package only when its responsibilities and interfaces stabilize.
 
 ### MIDI interoperability
 

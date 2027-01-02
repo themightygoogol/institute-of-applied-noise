@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { PlaybackContext } from '../audio/playbackContext'
+import { TrackMix } from '../audio/TransportBar'
+import { useContext, useState } from 'react'
 import {
   addTrack,
   removeTrack,
@@ -53,6 +55,7 @@ export function TrackInspector({
   onCancelCreate,
   onHide,
 }: TrackInspectorProps) {
+  const engine = useContext(PlaybackContext)
   const track = project.tracks.find((item) => item.id === activeTrackId)
   const [nameDraft, setNameDraft] = useState<string | undefined>(
     creatingTrack ? '' : undefined,
@@ -520,6 +523,7 @@ export function TrackInspector({
             chooseColor={chooseColor}
             hideName
           />
+          {engine && <TrackMix engine={engine} id={track.id} />}
           <dl className="track-facts">
             <div>
               <dt>Regions</dt>

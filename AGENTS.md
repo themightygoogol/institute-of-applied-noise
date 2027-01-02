@@ -46,20 +46,26 @@ Exercise affected workflows with bundled samples and report checks run, failures
 
 ## Runtime Environment
 
-The standardized Node.js version is 22.24.0.
+Use the Node.js version specified in `.nvmrc`.
 
-Before installing dependencies, running tests, linting,
-type-checking, or building:
+Before dependency installation or validation, verify
+the active version using `node --version`.
 
-1. Run `node --version`.
-2. If the version does not match `.nvmrc`, activate
-   the correct version using the available version manager.
-3. Verify the active Node version again.
-4. If the required version cannot be activated, report
-   the environment blocker before proceeding.
+If the version differs, initialize nvm and run
+`nvm use` from the repository root.
 
-Do not silently run validation using an unsupported
-Node.js version.
+If another Node installation takes precedence,
+explicitly prepend the required nvm installation's
+bin directory to PATH and verify again.
+
+Shell invocations may not preserve environment
+changes. Repeat activation when necessary.
+
+Runtime mismatches must not prevent source editing.
+If activation ultimately fails, complete the
+implementation and report validation as blocked.
+
+Do not run validation using an unsupported version.
 
 ## Code Style and Formatting
 

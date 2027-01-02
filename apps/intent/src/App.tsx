@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
+import { PlaybackContext } from './audio/playbackContext'
+import { TransportBar } from './audio/TransportBar'
+import { useContext, useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { PianoRoll } from './timeline/PianoRoll'
+import type { RegionReference } from './state/editorStore'
 import { useProject } from './state/useProject'
 import { ArrangementWorkspace } from './timeline/ArrangementWorkspace'
 import type { ProjectStore } from './state/projectStore'
@@ -43,6 +47,7 @@ export default function App({
       unbindSelection()
     }
   }, [store, editorStore])
+  const engine = useContext(PlaybackContext)
   const [workspace, setWorkspace] = useState<WorkspaceConfig>(
     loadBrowserWorkspaceConfig,
   )
@@ -102,6 +107,9 @@ export default function App({
   }, [resizeGesture, workspace.inspectorDock])
 
   const { project, canUndo, canRedo, undo, redo } = useProject(store)
+  const [open, setOpen] = useState<RegionReference>()
+  const track = project.tracks.find((t) => t.id === open?.trackId)
+  const region = track?.regions.find((r) => r.id === open?.regionId)
   const editor = useEditor(editorStore)
   const inspectorContextKey = `${editor.activeTrackId ?? ''}|${editor.selectedRegions
     .map((reference) => `${reference.trackId}:${reference.regionId}`)
@@ -183,6 +191,7 @@ export default function App({
               <button
                 type="button"
                 onClick={() => {
+                  setOpen(undefined)
                   setWorkspace(DEFAULT_WORKSPACE_CONFIG)
                   setCreatingTrack(false)
                 }}
@@ -193,6 +202,7 @@ export default function App({
           </details>
         </div>
       </header>
+      {engine && <TransportBar engine={engine} project={project} />}
       <div
         className={`workspace-layout dock-${workspace.inspectorDock}${inspectorVisible ? '' : ' inspector-hidden'}`}
         style={
@@ -266,6 +276,7 @@ export default function App({
           data-workspace-panel="arrangement"
         >
           <ArrangementWorkspace
+            onOpenRegion={setOpen}
             project={project}
             projectStore={store}
             editor={editor}
@@ -279,6 +290,16 @@ export default function App({
           />
         </div>
       </div>
+      {track && region && (
+        <PianoRoll
+          key={JSON.stringify([track.id, region.id])}
+          project={project}
+          track={track}
+          region={region}
+          store={store}
+          close={() => setOpen(undefined)}
+        />
+      )}
     </main>
   )
 }

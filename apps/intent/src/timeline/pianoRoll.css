@@ -1,0 +1,225 @@
+.piano-roll {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  max-height: 55dvh;
+  min-width: 0;
+  background: #191918;
+  color: #e1ded6;
+  font-size: 12px;
+  overflow: hidden;
+}
+.roll-split {
+  height: 9px;
+  flex: none;
+  cursor: row-resize;
+  touch-action: none;
+  background: linear-gradient(#68645d, #68645d) center/44px 2px no-repeat;
+}
+.roll-split:hover,
+.roll-split:focus-visible {
+  background-color: #45413a;
+}
+.piano-roll header,
+.roll-tools,
+.roll-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.piano-roll header {
+  padding: 3px 8px 7px;
+  border-bottom: 1px solid #444;
+}
+.piano-roll header strong {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.piano-roll header b {
+  border-left: 4px solid var(--accent);
+  padding-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 6em;
+  margin-right: auto;
+}
+.roll-tools {
+  overflow: auto;
+  min-width: 0;
+}
+.piano-roll header :is(button, input, select) {
+  font: inherit;
+  border: 1px solid #504e48;
+  border-radius: 4px;
+  padding: 4px;
+  color: inherit;
+  background: #292826;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.piano-roll header input[type='number'] {
+  width: 60px;
+  cursor: text;
+}
+.piano-roll header input[type='range'] {
+  width: 84px;
+}
+.piano-roll header button:hover:enabled {
+  background: #45433f;
+}
+.piano-roll header button:active:enabled {
+  background: var(--fill);
+}
+.piano-roll header :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.piano-roll :focus-visible {
+  outline: 2px solid #ffe9aa;
+  outline-offset: -2px;
+}
+.roll-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  background: #101010;
+  scroll-padding: 24px 0 0 54px;
+}
+.roll-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  min-width: 100%;
+}
+.roll-ruler {
+  grid-column: 1/-1;
+  height: 24px;
+  position: sticky;
+  top: 0;
+  background: #242421;
+  z-index: 4;
+  overflow: clip;
+}
+.roll-ruler b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px solid #777;
+  padding: 4px 6px;
+  font-weight: 500;
+}
+.roll-ruler span,
+.roll-keys {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  user-select: none;
+}
+.roll-ruler span {
+  display: block;
+  width: 54px;
+  padding: 4px;
+  background: #242421;
+}
+.roll-keys div,
+.roll-row {
+  height: 20px;
+  border-bottom: 1px solid #ffffff12;
+}
+.roll-keys div {
+  color: #282725;
+  background: #d8d5cc;
+  border-color: #99958d;
+  text-align: right;
+  padding-right: 6px;
+  line-height: 19px;
+  font-weight: 600;
+}
+.roll-keys .black {
+  background: linear-gradient(to right, #242322 68%, #ccc9c2 68%);
+}
+.roll-grid {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  background:
+    linear-gradient(to right, #ffffff40 1px, transparent 1px) 0 0 / var(--bar)
+      100%,
+    linear-gradient(to right, #ffffff20 1px, transparent 1px) 0 0 / var(--beat)
+      100%,
+    linear-gradient(to right, #ffffff10 1px, transparent 1px) 0 0 / var(--unit)
+      100%,
+    #242322;
+  box-shadow:
+    inset 1px 0 var(--accent),
+    inset -1px 0 var(--accent);
+}
+.roll-row.black {
+  background: #0003;
+}
+.roll-silence,
+.roll-note.trimmed {
+  background: repeating-linear-gradient(135deg, #12121288 0 4px, #8883 4px 6px);
+  cursor: not-allowed;
+}
+.roll-silence {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.roll-note {
+  appearance: none;
+  position: absolute;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: 3px;
+  height: 18px;
+  min-width: 2px;
+  background: var(--fill);
+  color: var(--ink);
+  font: 11px system-ui;
+  overflow: hidden;
+  padding: 0;
+  cursor: grab;
+}
+.roll-note:hover {
+  filter: brightness(1.3);
+}
+.roll-note[aria-pressed='true'],
+.roll-note.preview {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px #fff;
+  z-index: 1;
+}
+.roll-note.origin {
+  background: transparent;
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.roll-note.preview {
+  pointer-events: none;
+  z-index: 2;
+}
+.roll-grip {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: min(10px, 45%);
+  cursor: ew-resize;
+}
+.roll-grip:hover {
+  background: #fff6;
+}
+.piano-roll footer {
+  padding: 4px 8px;
+  color: #c2bfb6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
