@@ -1,3 +1,4 @@
+import { Playhead, RulerSeek } from '../audio/TransportBar'
 import {
   Fragment,
   useCallback,
@@ -65,6 +66,7 @@ interface ArrangementWorkspaceProps {
   editorStore: EditorStore
   projectStore: ProjectStore
   onCreateTrack(): void
+  onOpenRegion?(reference: RegionReference): void
   showRegionActions?: boolean
 }
 
@@ -103,11 +105,13 @@ function ticksPerBar(project: Project): number {
 }
 
 function TimelineRuler({
+  zoom,
   barCount,
   beatCount,
   barWidth,
   beatWidth,
 }: {
+  zoom: number
   barCount: number
   beatCount: number
   barWidth: number
@@ -148,6 +152,7 @@ function TimelineRuler({
           )
         },
       )}
+      <RulerSeek zoom={zoom} />
     </div>
   )
 }
@@ -259,7 +264,7 @@ function RegionBlock({
           />
         )}
       <Tooltip
-        label={`${region.name} · ${region.durationTicks} ticks · ${hoverBoundary === 'left' ? 'Drag lower-left to resize start' : hoverBoundary === 'right' ? 'Drag lower-right to resize end' : 'Drag to move'}`}
+        label={`${region.name} · ${region.durationTicks} ticks · ${hoverBoundary === 'left' ? 'Drag lower-left to resize start' : hoverBoundary === 'right' ? 'Drag lower-right to resize end' : 'Drag to move · Double-click or Enter to edit notes'}`}
       >
         <button
           type="button"
@@ -332,6 +337,7 @@ export function ArrangementWorkspace({
   editorStore,
   projectStore,
   onCreateTrack,
+  onOpenRegion,
   showRegionActions = true,
 }: ArrangementWorkspaceProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
@@ -791,6 +797,7 @@ export function ArrangementWorkspace({
     function onKeydown(event: KeyboardEvent) {
       const target = event.target
       const targetElement = target instanceof Element ? target : null
+      if (targetElement?.closest('.piano-roll')) return
       if (
         target instanceof HTMLElement &&
         (target.isContentEditable ||
@@ -850,6 +857,19 @@ export function ArrangementWorkspace({
     <section
       className="arrangement-workspace"
       aria-label="Arrangement workspace"
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return
+        const button = (event.target as HTMLElement).closest<HTMLElement>(
+          '[data-region-id]',
+        )
+        if (button?.dataset.trackId && button.dataset.regionId) {
+          event.preventDefault()
+          onOpenRegion?.({
+            trackId: button.dataset.trackId,
+            regionId: button.dataset.regionId,
+          })
+        }
+      }}
     >
       <div className="arrangement-toolbar">
         <div>
@@ -987,7 +1007,9 @@ export function ArrangementWorkspace({
               </div>
             </Tooltip>
           </div>
+          <Playhead zoom={zoom} />
           <TimelineRuler
+            zoom={zoom}
             barCount={barCount}
             beatCount={numerator}
             barWidth={barWidth}
@@ -1035,6 +1057,16 @@ export function ArrangementWorkspace({
                   }}
                   onPointerDown={(event) => beginCreateGesture(event, track)}
                   onDoubleClick={(event) => {
+                    const button = (
+                      event.target as HTMLElement
+                    ).closest<HTMLElement>('[data-region-id]')
+                    if (button?.dataset.regionId) {
+                      onOpenRegion?.({
+                        trackId: track.id,
+                        regionId: button.dataset.regionId,
+                      })
+                      return
+                    }
                     if (event.target !== event.currentTarget) return
                     if (performance.now() < suppressDoubleClickUntil.current) {
                       suppressDoubleClickUntil.current = 0
