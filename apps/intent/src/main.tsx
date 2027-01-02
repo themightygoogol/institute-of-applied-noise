@@ -19,8 +19,11 @@ if (!rootElement) {
 
 const transport = createTransport(projectStore)
 function leave(event: PageTransitionEvent) {
-  if (event.persisted) transport.pause()
-  else transport.dispose()
+  if (event.persisted) {
+    transport.pause()
+  } else {
+    transport.dispose()
+  }
 }
 window.addEventListener('pagehide', leave)
 import.meta.hot?.dispose(() => {

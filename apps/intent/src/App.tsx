@@ -61,10 +61,16 @@ export default function App({
   useEffect(() => saveBrowserWorkspaceConfig(workspace), [workspace])
 
   useEffect(() => {
-    if (!resizeGesture) return
+    if (!resizeGesture) {
+      return
+    }
+
     const activeResize = resizeGesture
     function move(event: PointerEvent) {
-      if (event.pointerId !== activeResize.pointerId) return
+      if (event.pointerId !== activeResize.pointerId) {
+        return
+      }
+
       const direction = workspace.inspectorDock === 'left' ? 1 : -1
       setWorkspace((current) => ({
         ...current,
@@ -108,7 +114,9 @@ export default function App({
 
   const { project, canUndo, canRedo, undo, redo } = useProject(store)
   const [open, setOpen] = useState<RegionReference>()
-  const track = project.tracks.find((t) => t.id === open?.trackId)
+  const track = project.tracks.find(
+    (candidate) => candidate.id === open?.trackId,
+  )
   const region = track?.regions.find((r) => r.id === open?.regionId)
   const editor = useEditor(editorStore)
   const inspectorContextKey = `${editor.activeTrackId ?? ''}|${editor.selectedRegions
@@ -122,7 +130,9 @@ export default function App({
         : 'track'
 
   function setInspectorVisible(visible: boolean) {
-    if (!visible) setCreatingTrack(false)
+    if (!visible) {
+      setCreatingTrack(false)
+    }
     setWorkspace((current) => ({
       ...current,
       visiblePanels: visible
@@ -247,7 +257,10 @@ export default function App({
               aria-valuenow={workspace.inspectorWidth}
               tabIndex={0}
               onPointerDown={(event) => {
-                if (event.button !== 0) return
+                if (event.button !== 0) {
+                  return
+                }
+
                 event.currentTarget.setPointerCapture(event.pointerId)
                 setResizeGesture({
                   pointerId: event.pointerId,

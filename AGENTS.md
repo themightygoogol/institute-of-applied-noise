@@ -77,6 +77,30 @@ Do not run validation using an unsupported version.
 - Avoid unrelated formatting changes to existing files.
 - Format newly created and modified source files before completing a task.
 
+### Readability and logical spacing
+
+Prettier compliance is the minimum formatting standard, not a substitute for readable code organization.
+
+- Separate distinct logical operations with blank lines.
+- Separate guard clauses from subsequent operations.
+- Separate independent conditional and iteration blocks.
+- Leave blank lines between methods, constructors,
+  functions and independent type declarations.
+- Use braces for conditional and iteration bodies,
+  including single-statement bodies.
+- Avoid nested single-line control flow.
+- Avoid chained assignments.
+- Prefer descriptive variable names over unnecessary
+  abbreviations.
+- Separate CSS rule sets with blank lines.
+- Group related CSS properties logically, separating
+  distinct property groups where helpful.
+- Keep related declarations and operations together.
+- Do not insert blank lines mechanically between
+  every statement.
+- Prioritize readability and maintainability over
+  minimizing source line count.
+
 ## UI implementation requirements
 
 - Preserve visual hierarchy across resting, hover, focus, selected, and active interaction states.

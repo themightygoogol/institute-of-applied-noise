@@ -28,13 +28,15 @@ import {
 } from './noteEditing'
 import './pianoRoll.css'
 
-const row = 20,
-  keys = 54
-const pitches = Array.from({ length: 128 }, (_, i) => 127 - i)
-function label(p: number) {
+const rowHeight = 20
+const keyboardWidth = 54
+const pitches = Array.from({ length: 128 }, (_, index) => 127 - index)
+
+function label(pitch: number) {
   return (
-    ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][p % 12] +
-    String(Math.floor(p / 12) - 1)
+    ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][
+      pitch % 12
+    ] + String(Math.floor(pitch / 12) - 1)
   )
 }
 interface Drag {
@@ -65,7 +67,7 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
   const grid = useRef<HTMLDivElement>(null)
   const { offset, start, end } = noteWindow(region)
   const chosen = region.notes.filter(
-    (n) => ids.includes(n.id) && editable(region, n),
+    (note) => ids.includes(note.id) && editable(region, note),
   )
   const drag = gesture?.project === project ? gesture : undefined
   const { numerator, denominator } = project.timeSignature
@@ -76,33 +78,41 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
     track.percussion,
     track.colorPreference,
   )
-  const step = ticksPerSnap(project, snap)
-  const length = snap === 'off' ? PPQ / 4 : step
-  const first = chosen[0]
+  const snapStep = ticksPerSnap(project, snap)
+  const snapLength = snap === 'off' ? PPQ / 4 : snapStep
+  const firstSelectedNote = chosen[0]
   const anchor = useRef<number | undefined>(undefined)
   const [initialPitch] = useState(
-    () => region.notes.find((n) => editable(region, n))?.pitch ?? 60,
+    () => region.notes.find((note) => editable(region, note))?.pitch ?? 60,
   )
   useLayoutEffect(() => {
     const view = viewport.current!
-    view.scrollTop = (127 - initialPitch) * row - view.clientHeight / 2 + 24
+    view.scrollTop =
+      (127 - initialPitch) * rowHeight - view.clientHeight / 2 + 24
     grid.current?.focus({ preventScroll: true })
   }, [initialPitch])
+
   useLayoutEffect(() => {
-    if (anchor.current !== undefined && viewport.current)
+    if (anchor.current !== undefined && viewport.current) {
       viewport.current.scrollLeft = anchor.current
+    }
     anchor.current = undefined
   }, [zoom])
   const active = !!drag || !!split
   useEffect(() => store.subscribe(() => setGesture(undefined)), [store])
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      return
+    }
+
     function cancel() {
       setGesture(undefined)
       setSplit(undefined)
     }
-    function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') cancel()
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        cancel()
+      }
     }
     window.addEventListener('blur', cancel)
     window.addEventListener('keydown', escape)
@@ -117,8 +127,12 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
       )
     }
   }, [active])
+
   function commit(notes: Note[], remove = false) {
-    if (!notes.length || store.getSnapshot() !== project) return
+    if (!notes.length || store.getSnapshot() !== project) {
+      return
+    }
+
     store.update((current) =>
       editNotes(
         current,
@@ -127,24 +141,29 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
         remove,
       ),
     )
-    select(remove ? [] : notes.map((n) => n.id))
+    select(remove ? [] : notes.map((note) => note.id))
   }
-  const span = first
-    ? Math.max(...chosen.map((n) => n.startTick + n.durationTicks)) -
-      Math.min(...chosen.map((n) => n.startTick))
+  const selectedSpan = firstSelectedNote
+    ? Math.max(...chosen.map((note) => note.startTick + note.durationTicks)) -
+      Math.min(...chosen.map((note) => note.startTick))
     : 0
   const canCopy =
-    !!first && chosen.every((n) => n.startTick + n.durationTicks + span <= end)
+    !!firstSelectedNote &&
+    chosen.every(
+      (note) => note.startTick + note.durationTicks + selectedSpan <= end,
+    )
   function duplicate() {
-    if (canCopy)
+    if (canCopy) {
       commit(
-        chosen.map((n) => ({
-          ...n,
+        chosen.map((note) => ({
+          ...note,
           id: crypto.randomUUID(),
-          startTick: n.startTick + span,
+          startTick: note.startTick + selectedSpan,
         })),
       )
+    }
   }
+
   function create(tick: number, pitch: number) {
     const startTick = clamp(
       offset + snapTick(project, tick, snap),
@@ -155,38 +174,48 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
       id: crypto.randomUUID(),
       startTick,
       pitch,
-      durationTicks: Math.min(length, end - startTick),
+      durationTicks: Math.min(snapLength, end - startTick),
       velocity: 0.8,
     }
   }
-  function begin(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || drag || start >= end) return
-    const target = e.target as HTMLElement
+
+  function begin(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || drag || start >= end) {
+      return
+    }
+
+    const target = event.target as HTMLElement
     const id = target.closest<HTMLElement>('[data-note]')?.dataset.note
-    const note = region.notes.find((n) => n.id === id)
-    if (note && !editable(region, note)) return
-    const box = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - box.left,
-      y = e.clientY - box.top
+    const note = region.notes.find((candidate) => candidate.id === id)
+    if (note && !editable(region, note)) {
+      return
+    }
+
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = event.clientX - box.left
+    const y = event.clientY - box.top
     const tick = pixelToTick(Math.max(0, x), zoom)
-    if (!note && (tick + offset < start || tick + offset >= end)) return
-    e.currentTarget.focus({ preventScroll: true })
-    if (note && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+    if (!note && (tick + offset < start || tick + offset >= end)) {
+      return
+    }
+
+    event.currentTarget.focus({ preventScroll: true })
+    if (note && (event.shiftKey || event.metaKey || event.ctrlKey)) {
       select(
         ids.includes(note.id)
-          ? ids.filter((i) => i !== note.id)
+          ? ids.filter((selectedId) => selectedId !== note.id)
           : [...ids, note.id],
       )
       return
     }
     const original = note
       ? ids.includes(note.id)
-        ? [note, ...chosen.filter((n) => n.id !== note.id)]
+        ? [note, ...chosen.filter((chosenNote) => chosenNote.id !== note.id)]
         : [note]
-      : [create(tick, clamp(127 - Math.floor(y / row), 0, 127))]
-    e.currentTarget.setPointerCapture(e.pointerId)
+      : [create(tick, clamp(127 - Math.floor(y / rowHeight), 0, 127))]
+    event.currentTarget.setPointerCapture(event.pointerId)
     setGesture({
-      pointer: e.pointerId,
+      pointer: event.pointerId,
       project,
       x,
       y,
@@ -195,78 +224,92 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
       preview: original,
     })
   }
-  function preview(e: PointerEvent<HTMLDivElement>, g: Drag) {
-    const box = e.currentTarget.getBoundingClientRect()
-    const dx = e.clientX - box.left - g.x,
-      dy = e.clientY - box.top - g.y
-    if (Math.hypot(dx, dy) < 4) return g.original
-    if (g.mode === 'draw') {
-      const n = g.original[0]
+
+  function preview(event: PointerEvent<HTMLDivElement>, gesture: Drag) {
+    const box = event.currentTarget.getBoundingClientRect()
+    const deltaX = event.clientX - box.left - gesture.x
+    const deltaY = event.clientY - box.top - gesture.y
+    if (Math.hypot(deltaX, deltaY) < 4) {
+      return gesture.original
+    }
+    if (gesture.mode === 'draw') {
+      const originalNote = gesture.original[0]
       const edge = clamp(
         offset +
-          snapTick(project, pixelToTick(Math.max(0, g.x + dx), zoom), snap),
+          snapTick(
+            project,
+            pixelToTick(Math.max(0, gesture.x + deltaX), zoom),
+            snap,
+          ),
         start,
         end,
       )
       return [
         {
-          ...n,
-          startTick: Math.min(n.startTick, edge),
-          durationTicks: Math.abs(edge - n.startTick) || n.durationTicks,
+          ...originalNote,
+          startTick: Math.min(originalNote.startTick, edge),
+          durationTicks:
+            Math.abs(edge - originalNote.startTick) ||
+            originalNote.durationTicks,
         },
       ]
     }
-    const ticks = Math.round(((dx / zoom) * PPQ) / step) * step
+    const deltaTicks = Math.round(((deltaX / zoom) * PPQ) / snapStep) * snapStep
     return previewNotes(
       region,
-      g.original,
-      ticks,
-      -Math.round(dy / row),
-      g.mode === 'resize',
+      gesture.original,
+      deltaTicks,
+      -Math.round(deltaY / rowHeight),
+      gesture.mode === 'resize',
     )
   }
+
   function changeZoom(next: number) {
-    const v = viewport.current!
+    const currentViewport = viewport.current!
     anchor.current = scrollLeftForAnchoredZoom(
-      v.scrollLeft,
-      (v.clientWidth + keys) / 2,
-      keys,
+      currentViewport.scrollLeft,
+      (currentViewport.clientWidth + keyboardWidth) / 2,
+      keyboardWidth,
       zoom,
       next,
     )
     setZoom(next)
   }
+
   const live = drag?.preview[0]
-  const hidden = region.notes.filter((n) => !editable(region, n)).length
-  function block(n: Note, isPreview = false) {
-    const left = Math.max(n.startTick, offset),
-      right = Math.min(end, n.startTick + n.durationTicks)
-    if (right <= left) return null
-    const locked = !editable(region, n)
-    const w = tickToPixel(right - left, zoom)
-    const source = drag?.original.some((item) => item.id === n.id)
+  const hidden = region.notes.filter((note) => !editable(region, note)).length
+
+  function block(note: Note, isPreview = false) {
+    const left = Math.max(note.startTick, offset)
+    const right = Math.min(end, note.startTick + note.durationTicks)
+    if (right <= left) {
+      return null
+    }
+    const locked = !editable(region, note)
+    const visibleWidth = tickToPixel(right - left, zoom)
+    const source = drag?.original.some((item) => item.id === note.id)
     return (
       <button
-        key={(isPreview ? 'preview' : 'note') + n.id}
-        data-note={n.id}
+        key={(isPreview ? 'preview' : 'note') + note.id}
+        data-note={note.id}
         type="button"
         aria-disabled={locked}
-        aria-pressed={ids.includes(n.id)}
+        aria-pressed={ids.includes(note.id)}
         aria-label={
-          label(n.pitch) +
+          label(note.pitch) +
           ' · ' +
           describeMusicalPosition(project, left - offset) +
           (locked ? ' · trimmed' : '')
         }
         tabIndex={locked || isPreview ? -1 : 0}
-        onClick={(e) => {
-          if (!locked && e.detail === 0)
+        onClick={(event) => {
+          if (!locked && event.detail === 0)
             select(
-              e.shiftKey
-                ? ids.includes(n.id)
-                  ? ids.filter((id) => id !== n.id)
-                  : [...ids, n.id]
-                : [n.id],
+              event.shiftKey
+                ? ids.includes(note.id)
+                  ? ids.filter((selectedId) => selectedId !== note.id)
+                  : [...ids, note.id]
+                : [note.id],
             )
         }}
         className={
@@ -276,15 +319,16 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
         }
         style={{
           left: tickToPixel(left - offset, zoom),
-          width: w,
-          top: (127 - n.pitch) * row + 1,
+          width: visibleWidth,
+          top: (127 - note.pitch) * rowHeight + 1,
         }}
       >
-        {w > 34 && label(n.pitch)}
+        {visibleWidth > 34 && label(note.pitch)}
         {!locked && <span className="roll-grip" />}
       </button>
     )
   }
+
   const stride = Math.max(1, Math.ceil(44 / (beat * numerator)))
   return (
     <section
@@ -299,42 +343,58 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
           '--selected': color.selected,
         } as CSSProperties
       }
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          if (!drag && !split) select([])
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          if (!drag && !split) {
+            select([])
+          }
           return
         }
-        if ((e.target as HTMLElement).matches('input,select')) return
-        const cmd = e.ctrlKey || e.metaKey
-        if (drag || split) return
-        if (cmd && e.key.toLowerCase() === 'z') {
-          e.preventDefault()
-          if (e.shiftKey) store.redo()
-          else store.undo()
-        } else if (cmd && e.key.toLowerCase() === 'd') {
-          e.preventDefault()
+        if ((event.target as HTMLElement).matches('input,select')) {
+          return
+        }
+        const cmd = event.ctrlKey || event.metaKey
+        if (drag || split) {
+          return
+        }
+        if (cmd && event.key.toLowerCase() === 'z') {
+          event.preventDefault()
+          if (event.shiftKey) {
+            store.redo()
+          } else {
+            store.undo()
+          }
+        } else if (cmd && event.key.toLowerCase() === 'd') {
+          event.preventDefault()
           duplicate()
-        } else if (cmd && e.key.toLowerCase() === 'a') {
-          e.preventDefault()
+        } else if (cmd && event.key.toLowerCase() === 'a') {
+          event.preventDefault()
           select(
-            region.notes.filter((n) => editable(region, n)).map((n) => n.id),
+            region.notes
+              .filter((note) => editable(region, note))
+              .map((note) => note.id),
           )
-        } else if (e.key === 'Backspace' || e.key === 'Delete') {
-          e.preventDefault()
+        } else if (event.key === 'Backspace' || event.key === 'Delete') {
+          event.preventDefault()
           commit(chosen, true)
         } else if (
-          first &&
-          e.key.startsWith('Arrow') &&
-          !(e.target as HTMLElement).closest('[role=separator]')
+          firstSelectedNote &&
+          event.key.startsWith('Arrow') &&
+          !(event.target as HTMLElement).closest('[role=separator]')
         ) {
-          e.preventDefault()
+          event.preventDefault()
           commit(
             previewNotes(
               region,
               chosen,
-              e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
-              e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0,
-              e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft'),
+              event.key === 'ArrowLeft'
+                ? -snapStep
+                : event.key === 'ArrowRight'
+                  ? snapStep
+                  : 0,
+              event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0,
+              event.shiftKey &&
+                (event.key === 'ArrowRight' || event.key === 'ArrowLeft'),
             ),
           )
         }
@@ -348,37 +408,43 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
         aria-valuemax={720}
         aria-valuenow={split?.height ?? height}
         tabIndex={0}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return
-          e.currentTarget.setPointerCapture(e.pointerId)
+        onPointerDown={(event) => {
+          if (event.button !== 0) {
+            return
+          }
+
+          event.currentTarget.setPointerCapture(event.pointerId)
           setSplit({
-            y: e.clientY + e.currentTarget.parentElement!.offsetHeight,
-            height: e.currentTarget.parentElement!.offsetHeight,
+            y: event.clientY + event.currentTarget.parentElement!.offsetHeight,
+            height: event.currentTarget.parentElement!.offsetHeight,
           })
         }}
-        onPointerMove={(e) => {
-          if (split)
+        onPointerMove={(event) => {
+          if (split) {
             setSplit({
               ...split,
               height: clamp(
-                split.y - e.clientY,
+                split.y - event.clientY,
                 150,
                 Math.min(720, window.innerHeight * 0.55),
               ),
             })
+          }
         }}
         onPointerUp={() => {
-          if (split) setHeight(split.height)
+          if (split) {
+            setHeight(split.height)
+          }
           setSplit(undefined)
         }}
         onPointerCancel={() => setSplit(undefined)}
         onLostPointerCapture={() => setSplit(undefined)}
-        onKeyDown={(e) => {
-          if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
-            e.preventDefault()
+        onKeyDown={(event) => {
+          if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            event.preventDefault()
             setHeight(
               clamp(
-                height + (e.key === 'ArrowUp' ? 24 : -24),
+                height + (event.key === 'ArrowUp' ? 24 : -24),
                 150,
                 Math.min(720, window.innerHeight * 0.55),
               ),
@@ -403,7 +469,8 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
                     clamp(
                       127 -
                         Math.floor(
-                          (view.scrollTop + view.clientHeight / 2 - 24) / row,
+                          (view.scrollTop + view.clientHeight / 2 - 24) /
+                            rowHeight,
                         ),
                       0,
                       127,
@@ -420,46 +487,58 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
               Duplicate
             </button>
           </Tooltip>
-          <button disabled={!first} onClick={() => commit(chosen, true)}>
+          <button
+            disabled={!firstSelectedNote}
+            onClick={() => commit(chosen, true)}
+          >
             Delete
           </button>
           <label>
             Velocity{' '}
             <input
-              key={JSON.stringify(chosen.map((n) => [n.id, n.velocity]))}
+              key={JSON.stringify(
+                chosen.map((note) => [note.id, note.velocity]),
+              )}
               type="number"
               min="0"
               max="100"
               step="any"
-              disabled={!first}
+              disabled={!firstSelectedNote}
               defaultValue={
-                first && chosen.every((n) => n.velocity === first.velocity)
-                  ? Number((first.velocity * 100).toFixed(6))
+                firstSelectedNote &&
+                chosen.every(
+                  (note) => note.velocity === firstSelectedNote.velocity,
+                )
+                  ? Number((firstSelectedNote.velocity * 100).toFixed(6))
                   : ''
               }
-              placeholder={first ? 'Mixed' : '—'}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.currentTarget.value = e.currentTarget.defaultValue
-                  e.stopPropagation()
-                  e.currentTarget.blur()
+              placeholder={firstSelectedNote ? 'Mixed' : '—'}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.value = event.currentTarget.defaultValue
+                  event.stopPropagation()
+                  event.currentTarget.blur()
                 }
-                if (e.key === 'Enter') e.currentTarget.blur()
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur()
+                }
               }}
-              onBlur={(e) => {
-                const input = e.currentTarget
+              onBlur={(event) => {
+                const input = event.currentTarget
                 if (
                   input.value !== input.defaultValue &&
                   input.value &&
                   input.validity.valid
-                )
+                ) {
                   commit(
-                    chosen.map((n) => ({
-                      ...n,
+                    chosen.map((note) => ({
+                      ...note,
                       velocity: input.valueAsNumber / 100,
                     })),
                   )
-                else input.value = input.defaultValue
+                } else {
+                  input.value = input.defaultValue
+                }
               }}
             />{' '}
             %
@@ -468,7 +547,9 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
             Snap{' '}
             <select
               value={snap}
-              onChange={(e) => setSnap(e.target.value as SnapResolution)}
+              onChange={(event) =>
+                setSnap(event.target.value as SnapResolution)
+              }
             >
               <option value="beat">Beat</option>
               <option value="eighth">1/8</option>
@@ -484,7 +565,7 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
               max={320}
               step={8}
               value={zoom}
-              onChange={(e) => changeZoom(e.target.valueAsNumber)}
+              onChange={(event) => changeZoom(event.target.valueAsNumber)}
             />
           </label>
         </div>
@@ -495,7 +576,7 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
         </Tooltip>
       </header>
       <div className="roll-scroll" ref={viewport}>
-        <div className="roll-sheet" style={{ width: keys + width }}>
+        <div className="roll-sheet" style={{ width: keyboardWidth + width }}>
           <div className="roll-ruler">
             <span>Pitch</span>
             {Array.from(
@@ -505,12 +586,14 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
                   Math.ceil(width / (beat * numerator * stride)),
                 ),
               },
-              (_, i) => (
+              (_, barIndex) => (
                 <b
-                  key={i}
-                  style={{ left: keys + i * beat * numerator * stride }}
+                  key={barIndex}
+                  style={{
+                    left: keyboardWidth + barIndex * beat * numerator * stride,
+                  }}
                 >
-                  {1 + i * stride}
+                  {1 + barIndex * stride}
                 </b>
               ),
             )}
@@ -518,13 +601,16 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
               zoom={zoom}
               start={region.startTick}
               duration={region.durationTicks}
-              inset={keys}
+              inset={keyboardWidth}
             />
           </div>
           <div className="roll-keys">
-            {pitches.map((p) => (
-              <div key={p} className={label(p).includes('♯') ? 'black' : ''}>
-                {p % 12 === 0 && label(p)}
+            {pitches.map((pitch) => (
+              <div
+                key={pitch}
+                className={label(pitch).includes('♯') ? 'black' : ''}
+              >
+                {pitch % 12 === 0 && label(pitch)}
               </div>
             ))}
           </div>
@@ -540,21 +626,27 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
                 '--bar': beat * numerator + 'px',
                 '--beat': beat + 'px',
                 '--unit':
-                  tickToPixel(snap === 'off' ? PPQ / 4 : step, zoom) + 'px',
+                  tickToPixel(snap === 'off' ? PPQ / 4 : snapStep, zoom) + 'px',
               } as CSSProperties
             }
             onPointerDown={begin}
-            onPointerMove={(e) => {
-              if (drag?.pointer === e.pointerId)
-                setGesture({ ...drag, preview: preview(e, drag) })
+            onPointerMove={(event) => {
+              if (drag?.pointer === event.pointerId) {
+                setGesture({ ...drag, preview: preview(event, drag) })
+              }
             }}
-            onPointerUp={(e) => {
-              if (drag?.pointer !== e.pointerId) return
-              const notes = preview(e, drag)
+            onPointerUp={(event) => {
+              if (drag?.pointer !== event.pointerId) {
+                return
+              }
+
+              const notes = preview(event, drag)
               setGesture(undefined)
               if (notes === drag.original && drag.mode === 'move')
                 select([notes[0].id])
-              else commit(notes)
+              else {
+                commit(notes)
+              }
             }}
             onLostPointerCapture={() => setGesture(undefined)}
             onPointerCancel={() => setGesture(undefined)}
@@ -564,12 +656,12 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
               start={region.startTick}
               duration={region.durationTicks}
             />
-            {pitches.map((p) => (
+            {pitches.map((pitch) => (
               <div
                 className={
-                  'roll-row' + (label(p).includes('♯') ? ' black' : '')
+                  'roll-row' + (label(pitch).includes('♯') ? ' black' : '')
                 }
-                key={p}
+                key={pitch}
               />
             ))}
             {offset < 0 && (
@@ -578,8 +670,8 @@ export function PianoRoll({ project, track, region, store, close }: Props) {
                 style={{ width: Math.min(width, tickToPixel(-offset, zoom)) }}
               />
             )}
-            {region.notes.map((n) => block(n))}
-            {drag?.preview.map((n) => block(n, true))}
+            {region.notes.map((note) => block(note))}
+            {drag?.preview.map((note) => block(note, true))}
           </div>
         </div>
       </div>

@@ -113,7 +113,10 @@ export function TrackInspector({
       : (singleRegion?.region.name ?? '')
 
   function commitTrackChange(change: (current: MidiTrack) => MidiTrack) {
-    if (!track) return
+    if (!track) {
+      return
+    }
+
     projectStore.update((currentProject) => {
       const current = currentProject.tracks.find((item) => item.id === track.id)
       return current
@@ -123,7 +126,10 @@ export function TrackInspector({
   }
 
   function commitName() {
-    if (!track) return
+    if (!track) {
+      return
+    }
+
     const nextName = name.trim()
     if (nextName && nextName !== track.name) {
       commitTrackChange((current) => ({ ...current, name: nextName }))
@@ -145,6 +151,7 @@ export function TrackInspector({
       }
       return
     }
+
     const nextProgram = nextFamily * 8
     setCreateProgram(nextProgram)
     setCreatePercussion(false)
@@ -171,15 +178,23 @@ export function TrackInspector({
   function chooseColor(mode: 'auto' | 'manual', nextPaletteId = paletteId) {
     setCreateColorMode(mode)
     setCreatePaletteId(nextPaletteId)
-    if (!track) return
+    if (!track) {
+      return
+    }
+
     const currentPreference = track.colorPreference
-    if (mode === 'auto' && currentPreference?.mode !== 'manual') return
+    if (mode === 'auto' && currentPreference?.mode !== 'manual') {
+      return
+    }
+
     if (
       mode === 'manual' &&
       currentPreference?.mode === 'manual' &&
       currentPreference.paletteId === nextPaletteId
-    )
+    ) {
       return
+    }
+
     commitTrackChange((current) => ({
       ...current,
       colorPreference:
@@ -216,8 +231,13 @@ export function TrackInspector({
   }
 
   function deleteTrack() {
-    if (!track || !window.confirm(`Delete ${track.name} and all its regions?`))
+    if (
+      !track ||
+      !window.confirm(`Delete ${track.name} and all its regions?`)
+    ) {
       return
+    }
+
     const before = editorStore.getSnapshot()
     editorStore.restore({
       activeTrackId:
@@ -233,7 +253,10 @@ export function TrackInspector({
   }
 
   function commitRegionName() {
-    if (!singleRegion) return
+    if (!singleRegion) {
+      return
+    }
+
     const nextName = regionName.trim()
     if (nextName && nextName !== singleRegion.region.name) {
       projectStore.update((current) =>
@@ -249,14 +272,18 @@ export function TrackInspector({
   }
 
   function duplicateSelection() {
-    if (selected.length === 0) return
+    if (selected.length === 0) {
+      return
+    }
+
     const before = editorStore.getSnapshot()
     const references = selected.map((item) => item.reference)
     const duplicateIds = references.map(() => `region-${crypto.randomUUID()}`)
     const duplicateReferences = references.map((reference, index) => {
       const regionId = duplicateIds[index]
-      if (regionId === undefined)
+      if (regionId === undefined) {
         throw new RangeError('Duplicate ID was not created.')
+      }
       return { trackId: reference.trackId, regionId }
     })
     editorStore.restore({ ...before, selectedRegions: duplicateReferences })
@@ -268,7 +295,10 @@ export function TrackInspector({
   }
 
   function deleteSelection() {
-    if (selected.length === 0) return
+    if (selected.length === 0) {
+      return
+    }
+
     const before = editorStore.getSnapshot()
     const references = selected.map((item) => item.reference)
     editorStore.restore({
